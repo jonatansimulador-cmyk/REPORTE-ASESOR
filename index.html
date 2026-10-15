@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inteligencia Operativa Pro - Geincos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+        .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .tab-btn.active { border-bottom-width: 4px; border-color: #4f46e5; color: #4f46e5; font-weight: bold; background-color: #f8fafc; }
+        .sortable:hover { cursor: pointer; color: #4f46e5; }
+        .sticky-header th { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1); }
+        @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.5; } 80% { transform: scale(1.2); opacity: 0; } 100% { transform: scale(1); opacity: 0; } }
+        .pulse-badge::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9999px; border: 2px solid #f43f5e; animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        .sticky-col { position: sticky; left: 0; z-index: 5; background-color: white; border-right: 2px solid #e2e8f0; }
+        .sticky-header .sticky-col { z-index: 15; }
+        .drilldown-cell { cursor: pointer; transition: all 0.2s; position: relative; }
+        .drilldown-cell:hover { transform: scale(1.1); text-decoration: underline; font-weight: 900; }
+        #modal-overlay { backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-gray-800">
+
+    <!-- Modal de Desglose -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 z-[100] hidden flex items-center justify-center transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden transform transition-transform">
+            <div id="modal-header" class="px-6 py-4 border-b flex justify-between items-center text-white">
+                <h3 class="font-bold text-lg" id="modal-title">Desglose</h3>
+                <button onclick="cerrarModal()" class="text-white/70 hover:text-white transition"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div class="p-6">
+                <p class="text-xs text-gray-500 mb-4 uppercase font-semibold tracking-wider">Tipificaciones para <span id="modal-asesor" class="text-indigo-600 font-bold"></span></p>
+                <div class="max-h-64 overflow-y-auto table-scroll pr-2 mb-4">
+                    <ul id="modal-list" class="divide-y divide-gray-100"></ul>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-6 py-4 border-t flex justify-between items-center">
+                <button id="btn-descarga-modal" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-emerald-700 transition shadow flex items-center">
+                    <i class="fas fa-file-excel mr-2"></i> Descargar Detalles
+                </button>
+                <button onclick="cerrarModal()" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-bold hover:bg-gray-100 transition">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar Superior -->
+    <nav class="bg-indigo-900 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-chart-line text-3xl text-indigo-400"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">Inteligencia Operativa Pro</h1>
+                    <p class="text-xs text-indigo-300">Supervisor: Jonatan Santiago | <span id="total-registros">Esperando base de datos HOY...</span></p>
+                </div>
+            </div>
+            <div class="bg-indigo-800 p-2 rounded-lg border border-indigo-600 flex items-center gap-3">
+                <div class="flex flex-col text-right">
+                    <span class="text-xs font-bold text-indigo-200">BASE HOY (Actual)</span>
+                    <span class="text-[10px] text-indigo-300" id="file-status">Múltiples archivos permitidos</span>
+                </div>
+                <label for="fileUpload" class="cursor-pointer bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded text-sm font-bold transition shadow-md">
+                    <i class="fas fa-upload mr-2"></i> Subir Base Hoy
+                </label>
+                <input type="file" id="fileUpload" class="hidden" multiple accept=".xlsx, .xls, .csv">
+            </div>
+        </div>
+    </nav>
+
+    <!-- Pestañas de Navegación -->
+    <div class="bg-white border-b border-gray-200 shadow-sm relative z-40 overflow-x-auto whitespace-nowrap table-scroll">
+        <div class="container mx-auto flex">
+            <button onclick="cambiarTab('tab-operativo')" id="btn-operativo" class="tab-btn active px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-headset mr-2"></i> 1. Visión Operativa
+            </button>
+            <button onclick="cambiarTab('tab-efectividad')" id="btn-efectividad" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-chart-pie mr-2"></i> 2. Efectividad/Pagos
+            </button>
+            <button onclick="cambiarTab('tab-modalidad')" id="btn-modalidad" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-robot mr-2"></i> 3. Pred vs Manual
+            </button>
+            <button onclick="cambiarTab('tab-vs')" id="btn-vs" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm relative">
+                <i class="fas fa-balance-scale mr-2 text-rose-500"></i> 4. Comparativa y Agendados
+                <span id="badge-agendados" class="hidden absolute top-2 right-2 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full pulse-badge relative">0</span>
+            </button>
+            <button onclick="cambiarTab('tab-horas')" id="btn-horas" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-clock mr-2 text-amber-500"></i> 5. Productividad x Hora
+            </button>
+            <button onclick="cambiarTab('tab-espera')" id="btn-espera" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-hourglass-half mr-2 text-cyan-500"></i> 6. Llamada vs Espera
+            </button>
+        </div>
+    </div>
+
+    <!-- Buscador Global -->
+    <div class="bg-indigo-50 border-b border-indigo-100 shadow-inner p-4 mb-4">
+        <div class="container mx-auto flex flex-col md:flex-row md:items-start gap-4">
+            <div class="w-full md:w-1/3 relative">
+                <label class="text-xs font-bold text-indigo-800 uppercase tracking-wide mb-2 block"><i class="fas fa-search mr-1"></i> Buscar Asesores</label>
+                <input type="text" id="buscador-asesores" placeholder="Ej: DIAZ VENTURA..." class="w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-sm">
+                <ul id="sugerencias-asesores" class="absolute z-50 w-full bg-white border border-gray-200 rounded-lg shadow-xl mt-1 hidden max-h-48 overflow-y-auto text-sm"></ul>
+            </div>
+            <div class="w-full md:w-2/3">
+                <label class="text-xs font-bold text-indigo-800 uppercase tracking-wide mb-2 block">Viendo en tablas:</label>
+                <div id="chips-asesores" class="flex flex-wrap gap-2">
+                    <span class="text-xs text-gray-500 italic py-1">Todos los asesores (Sin filtro)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto p-4">
+        
+        <!-- PESTAÑA 1: VISIÓN OPERATIVA -->
+        <div id="tab-operativo" class="block">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500 card-hover">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Total Gestiones</p><h3 class="text-2xl font-bold text-gray-800 mt-1" id="kpi-gestiones">0</h3>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 card-hover">
+                    <p class="text-xs font-bold text-gray-400 uppercase">TMO Promedio</p><h3 class="text-2xl font-bold text-gray-800 mt-1" id="kpi-tmo">0s</h3>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500 card-hover">
+                    <p class="text-xs font-bold text-gray-400 uppercase">ACW Promedio</p><h3 class="text-2xl font-bold text-gray-800 mt-1" id="kpi-acw">0s</h3>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500 card-hover">
+                    <p class="text-xs font-bold text-gray-400 uppercase">Cierre por Tiempo</p><h3 class="text-2xl font-bold text-rose-600 mt-1" id="kpi-cierre">0</h3>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2"><h2 class="text-sm font-bold text-gray-600 mb-4">Top 10 Bases Más Atacadas</h2><div class="relative h-64"><canvas id="chartBases"></canvas></div></div>
+                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Origen de Cierre (Nivel 1)</h2><div class="relative h-56 mt-4"><canvas id="chartNivel1"></canvas></div></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Top 5 Tipificaciones Detalladas</h2><div class="relative h-64"><canvas id="chartTipis"></canvas></div></div>
+                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Modalidad de Marcación</h2><div class="relative h-64"><canvas id="chartModalidad"></canvas></div></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-6">Monitor de Tiempos por Asesor</h2>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[500px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header">
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-4 px-4 font-bold min-w-[250px] bg-slate-100 border-b border-slate-200 sortable sticky-col" onclick="ordenarGlobal('nombre', 'tabla-todos-agentes')">Asesor</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('gestiones', 'tabla-todos-agentes')">Gestiones</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('tmo', 'tabla-todos-agentes')">TMO (s)</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('acw', 'tabla-todos-agentes')">ACW (s)</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('cola', 'tabla-todos-agentes')">T. Cola</th>
+                                <th class="py-4 px-4 font-bold text-center bg-rose-50 border-b border-rose-200 text-rose-700 sortable" onclick="ordenarGlobal('cierresPorTiempoIndividual', 'tabla-todos-agentes')">Cierre x Tiempo</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Diagnóstico</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-todos-agentes" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 2: EFECTIVIDAD Y PAGOS -->
+        <div id="tab-efectividad" class="hidden">
+            <div class="bg-gradient-to-r from-indigo-800 to-blue-900 rounded-xl p-6 mb-8 shadow-lg text-white flex justify-between items-center card-hover border border-indigo-400">
+                <div>
+                    <p class="text-indigo-200 font-bold uppercase tracking-widest text-xs mb-1"><i class="fas fa-trophy mr-2 text-yellow-400"></i> Asesor Estrella del Día (MVP)</p>
+                    <h2 class="text-3xl md:text-4xl font-black" id="mvp-nombre">Esperando datos...</h2>
+                    <p class="text-sm text-indigo-100 mt-2" id="mvp-logros">Liderando en conversiones y pagos.</p>
+                </div>
+                <i class="fas fa-medal text-7xl text-indigo-400 opacity-50 hidden md:block"></i>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-emerald-500 text-center card-hover">
+                    <h3 class="text-gray-500 font-bold uppercase text-xs">Contacto Efectivo</h3>
+                    <p class="text-4xl font-bold text-gray-800 mt-2" id="kpi-efectivo-pct">0%</p><p class="text-sm text-gray-500 mt-1" id="kpi-efectivo-cnt">0 llamadas</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-orange-500 text-center card-hover">
+                    <h3 class="text-gray-500 font-bold uppercase text-xs">No Efectivo</h3>
+                    <p class="text-4xl font-bold text-gray-800 mt-2" id="kpi-noefectivo-pct">0%</p><p class="text-sm text-gray-500 mt-1" id="kpi-noefectivo-cnt">0 llamadas</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-rose-500 text-center card-hover">
+                    <h3 class="text-gray-500 font-bold uppercase text-xs">No Contacto</h3>
+                    <p class="text-4xl font-bold text-gray-800 mt-2" id="kpi-nocontacto-pct">0%</p><p class="text-sm text-gray-500 mt-1" id="kpi-nocontacto-cnt">0 llamadas</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white border border-gray-200 p-6 rounded-xl shadow-sm flex justify-between items-center card-hover">
+                        <div><p class="font-bold text-gray-500 uppercase text-xs">Compromisos de Pago</p><h3 class="text-5xl font-black text-indigo-600 mt-2" id="kpi-compromisos">0</h3></div>
+                        <div class="bg-indigo-50 p-4 rounded-full"><i class="fas fa-handshake text-4xl text-indigo-400"></i></div>
+                    </div>
+                    <div class="bg-white border border-gray-200 p-6 rounded-xl shadow-sm flex justify-between items-center card-hover">
+                        <div><p class="font-bold text-gray-500 uppercase text-xs">Ya Pagó / Canceló</p><h3 class="text-5xl font-black text-emerald-600 mt-2" id="kpi-yapago">0</h3></div>
+                        <div class="bg-emerald-50 p-4 rounded-full"><i class="fas fa-file-invoice-dollar text-4xl text-emerald-400"></i></div>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-sm text-center flex flex-col justify-center">
+                    <h2 class="text-sm font-bold text-gray-600 uppercase mb-2">Embudo de Contactabilidad</h2>
+                    <div class="relative h-48 flex justify-center w-full"><canvas id="chartEfectividad"></canvas></div>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                    <h2 class="text-lg font-bold text-gray-800">Efectividad y Pagos por Asesor</h2>
+                    <p class="text-xs text-indigo-600 font-semibold bg-indigo-50 border border-indigo-100 px-3 py-2 rounded">Clic en los números para ver el desglose</p>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header">
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-4 px-4 font-bold sortable min-w-[250px] bg-slate-100 border-b border-slate-200 sticky-col" onclick="ordenarGlobal('nombre', 'tabla-efectividad-agentes')">Asesor</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('gestiones', 'tabla-efectividad-agentes')">Gestiones</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-emerald-700 bg-emerald-50 border-b border-emerald-100" onclick="ordenarGlobal('efectivos', 'tabla-efectividad-agentes')">Contacto Efectivo</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-orange-700 bg-orange-50 border-b border-orange-100" onclick="ordenarGlobal('noEfectivos', 'tabla-efectividad-agentes')">No Efectivo</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-amber-700 bg-amber-50 border-b border-amber-100" onclick="ordenarGlobal('terceros', 'tabla-efectividad-agentes')">Terceros</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-rose-700 bg-rose-50 border-b border-rose-100" onclick="ordenarGlobal('noContacto', 'tabla-efectividad-agentes')">No Contacto</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-indigo-700 bg-indigo-50 border-b border-indigo-100" onclick="ordenarGlobal('compromisos', 'tabla-efectividad-agentes')">Compromisos</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-teal-700 bg-teal-50 border-b border-teal-100" onclick="ordenarGlobal('yaPagos', 'tabla-efectividad-agentes')">Ya Pagó</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-purple-700 bg-purple-50 border-b border-purple-100" onclick="ordenarGlobal('conversion', 'tabla-efectividad-agentes')">Conversión %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-efectividad-agentes" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 3: MODALIDAD -->
+        <div id="tab-modalidad" class="hidden">
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-6">Análisis de Modalidad por Asesor</h2>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header">
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-4 px-4 font-bold sortable min-w-[250px] bg-slate-100 border-b border-slate-200 sticky-col" onclick="ordenarGlobal('nombre', 'tabla-modalidad-agentes')">Asesor</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('gestiones', 'tabla-modalidad-agentes')">Total Gestiones</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-blue-600 bg-blue-50 border-b border-blue-100" onclick="ordenarGlobal('modPredictivo', 'tabla-modalidad-agentes')">Predictivo (Marcador)</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-orange-600 bg-orange-50 border-b border-orange-100" onclick="ordenarGlobal('modManual', 'tabla-modalidad-agentes')">Manual (A mano)</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-emerald-600 bg-emerald-50 border-b border-emerald-100" onclick="ordenarGlobal('efectivosManual', 'tabla-modalidad-agentes')">Efectivos Manuales</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-modalidad-agentes" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 4: COMPARATIVA Y AGENDADOS -->
+        <div id="tab-vs" class="hidden">
+            <div class="bg-rose-50 border border-rose-200 p-6 rounded-xl shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div><h3 class="text-rose-800 font-bold text-lg">Subir Reporte del Día Anterior (Ayer)</h3></div>
+                <div><label for="fileUploadAyer" class="cursor-pointer bg-rose-500 hover:bg-rose-600 text-white px-5 py-3 rounded-lg text-sm font-bold shadow-md"><i class="fas fa-file-excel mr-2"></i> Subir Base Ayer</label><input type="file" id="fileUploadAyer" class="hidden" accept=".xlsx, .xls, .csv"></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4">Crecimiento Gestiones (Ayer vs Hoy)</h2>
+                    <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[400px] border border-slate-200 rounded-lg">
+                        <table class="min-w-full text-left border-collapse relative">
+                            <thead class="sticky-header">
+                                <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-4 font-bold min-w-[200px] bg-slate-100 border-b border-slate-200 sticky-col">Asesor</th>
+                                    <th class="py-3 px-4 font-bold text-center bg-gray-200 border-b border-gray-300">Gestiones Ayer</th>
+                                    <th class="py-3 px-4 font-bold text-center bg-indigo-100 border-b border-indigo-200">Gestiones Hoy</th>
+                                    <th class="py-3 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Brecha</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-vs-agentes" class="text-sm text-gray-700 divide-y divide-gray-100">
+                                <tr><td colspan="4" class="text-center py-6 text-gray-400 text-xs italic">Sube el archivo de Ayer para ver la comparativa.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 p-5 rounded-xl shadow-sm flex flex-col">
+                    <h2 class="text-lg font-bold text-amber-800 mb-2">Pendientes de Hoy (Agendados)</h2>
+                    <div class="flex-grow overflow-y-auto table-scroll max-h-[350px] pr-2" id="lista-agendados"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 5: PRODUCTIVIDAD X HORA -->
+        <div id="tab-horas" class="hidden">
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-4">Distribución Total de Gestiones por Hora</h2>
+                <div class="relative h-64 w-full"><canvas id="chartHoras"></canvas></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-6">Productividad Detallada de Asesores por Hora</h2>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative" id="tabla-horas-pivote"></table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 6: LLAMADA VS ESPERA -->
+        <div id="tab-espera" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4">Tiempo de Llamada vs Tiempo de Espera (Segundos)</h2>
+                    <div class="relative h-64 w-full"><canvas id="chartEspera"></canvas></div>
+                </div>
+                <div class="bg-cyan-50 border border-cyan-200 p-5 rounded-xl shadow-sm flex flex-col justify-center text-center">
+                    <h2 class="text-lg font-bold text-cyan-800 mb-2"><i class="fas fa-info-circle mr-2"></i> ¿Cómo se calcula?</h2>
+                    <p class="text-xs text-cyan-700 mb-4">El tiempo de espera es el intervalo entre que se corta una llamada y el instante en que ingresa la siguiente.</p>
+                    <div class="bg-white p-4 rounded-lg shadow-inner">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Fórmula de Ocupación</p>
+                        <p class="text-sm font-black text-gray-700 mt-1">Llamada / (Llamada + Espera) %</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-6">Desglose de Tiempos Muertos por Asesor</h2>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header">
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-4 px-4 font-bold sortable min-w-[250px] bg-slate-100 border-b border-slate-200 sticky-col" onclick="ordenarGlobal('nombre', 'tabla-espera-agentes')">Asesor</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('gestiones', 'tabla-espera-agentes')">Gestiones</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-emerald-600 bg-emerald-50 border-b border-emerald-100" onclick="ordenarGlobal('tiempoConversacionTotal', 'tabla-espera-agentes')">Total Hablado</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-rose-600 bg-rose-50 border-b border-rose-100" onclick="ordenarGlobal('tiempoEsperaTotal', 'tabla-espera-agentes')">Total Espera</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('promedioEspera', 'tabla-espera-agentes')">Prom. Espera/Llamada</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-indigo-700 bg-indigo-50 border-b border-indigo-100" onclick="ordenarGlobal('ocupacion', 'tabla-espera-agentes')">Ocupación %</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-espera-agentes" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rawDataHoy = []; let datosHoyGlobal = []; let datosAyerMap = {}; let agendadosGlobal = []; 
+        let contextoModal = { asesor: '', categoria: '' }; let asesoresSeleccionados = []; 
+        let sortColumn = 'gestiones'; let sortAsc = false;
+
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        let chartBasesInstance = null; let chartNivel1Instance = null; let chartTipisInstance = null;
+        let chartModalidadInstance = null; let chartEfectividadInstance = null; let chartHorasInstance = null;
+        let chartEsperaInstance = null;
+
+        const efectivosList = ['CLIENTE CON POSIBILIDAD DE NEGOCIACION', 'PROMESA DE PAGO CON CONDONACION', 'PROMESA DE PAGO CON CONDONACION - EXCEPCION', 'PROMESA DE PAGO MULTIPLE CON DES', 'PROMESA DE PAGO MULTIPLE CON DES - EXCEPCIÓN', 'PROMESA DE PAGO MULTIPLE SIN DES', 'PROMESA DE PAGO PARCIAL', 'PROMESA DE PAGO TOTAL', 'RECORDATORIO DE PROMESA CONFIRMADA', 'RECORDATORIO DE PROMESA SIN CONFIRMAR', 'VOLVER A LLAMAR'];
+        const noEfectivosList = ['CLIENTE CON RECLAMO', 'TRATAMIENTO A TITULAR'];
+        const tercerosList = ['MENSAJE CON CONYUGE', 'MENSAJE CON FAMILIAR', 'MENSAJE CON TERCERO', 'MENSAJE CON TECERO RELACIONADO', 'MENSAJE CON TERCERO RELACIONADO'];
+        const noContactoList = ['CANCELO', 'CASILLA DE VOZ', 'CORTAN LLAMADA', 'FALLECIDO', 'FUERA DE SERVICIO - NO EXISTE', 'LLAMADA VACIA', 'RECORDATORIO DE PROMESA SIN CONTACTO', 'TELEFONO EQUIVOCADO', 'TELEFONO NO CONTESTA'];
+        const compromisosList = ['PROMESA DE PAGO CON CONDONACION', 'PROMESA DE PAGO CON CONDONACION - EXCEPCION', 'PROMESA DE PAGO MULTIPLE CON DES', 'PROMESA DE PAGO MULTIPLE CON DES - EXCEPCIÓN', 'PROMESA DE PAGO MULTIPLE SIN DES', 'PROMESA DE PAGO PARCIAL', 'PROMESA DE PAGO TOTAL'];
+        const yaPagoList = ['CANCELO'];
+
+        function limpiarTipi(tipiStr) {
+            if (!tipiStr) return 'SIN TIPIFICACION';
+            let t = String(tipiStr).trim().toUpperCase();
+            if(t.startsWith('TIPIFICACION-')) t = t.replace('TIPIFICACION-', '');
+            else if(t.startsWith('CATEGORIA-')) t = t.replace('CATEGORIA-', '');
+            else if(t.startsWith('SISTEMA-')) t = t.replace('SISTEMA-', '');
+            if(t === 'MENSAJE CON TECERO RELACIONADO') t = 'MENSAJE CON TERCERO RELACIONADO';
+            return t.trim();
+        }
+
+        function cambiarTab(tabId) {
+            document.querySelectorAll('.block, .hidden').forEach(el => { if(el.id.startsWith('tab-')) el.classList.replace('block', 'hidden'); });
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.replace('hidden', 'block');
+            event.currentTarget.classList.add('active');
+        }
+
+        const inputBuscador = document.getElementById('buscador-asesores');
+        const sugerenciasUI = document.getElementById('sugerencias-asesores');
+
+        inputBuscador.addEventListener('input', function(e) {
+            let val = String(e.target.value).toLowerCase().trim();
+            sugerenciasUI.innerHTML = '';
+            if(val.length < 1 || datosHoyGlobal.length === 0) { sugerenciasUI.classList.add('hidden'); return; }
+            let coincidencias = datosHoyGlobal.filter(ag => String(ag.nombre).toLowerCase().includes(val) && !asesoresSeleccionados.includes(ag.nombre));
+            if(coincidencias.length > 0) {
+                sugerenciasUI.classList.remove('hidden');
+                coincidencias.forEach(m => {
+                    let li = document.createElement('li');
+                    li.className = "px-4 py-2 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 font-medium text-gray-700";
+                    li.innerHTML = m.nombre;
+                    li.onclick = () => { agregarAsesorFiltro(m.nombre); };
+                    sugerenciasUI.appendChild(li);
+                });
+            } else { sugerenciasUI.classList.add('hidden'); }
+        });
+
+        document.addEventListener('click', (e) => { if (!inputBuscador.contains(e.target) && !sugerenciasUI.contains(e.target)) sugerenciasUI.classList.add('hidden'); });
+
+        function agregarAsesorFiltro(nombre) { asesoresSeleccionados.push(nombre); inputBuscador.value = ''; sugerenciasUI.classList.add('hidden'); actualizarUIFiltros(); }
+        function removerAsesorFiltro(nombre) { asesoresSeleccionados = asesoresSeleccionados.filter(n => n !== nombre); actualizarUIFiltros(); }
+
+        function actualizarUIFiltros() {
+            let container = document.getElementById('chips-asesores');
+            container.innerHTML = '';
+            if(asesoresSeleccionados.length === 0) {
+                container.innerHTML = '<span class="text-xs text-gray-500 italic py-1">Todos los asesores (Sin filtro aplicado)</span>';
+            } else {
+                asesoresSeleccionados.forEach(nombre => {
+                    let div = document.createElement('div');
+                    div.className = "bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs flex items-center shadow-sm font-bold transition hover:bg-indigo-700";
+                    div.innerHTML = `${nombre} <i class="fas fa-times ml-2 cursor-pointer text-indigo-200 hover:text-white" onclick="removerAsesorFiltro('${nombre}')"></i>`;
+                    container.appendChild(div);
+                });
+            }
+            renderizarTodasLasTablas();
+            procesarHoras(); 
+            renderListaAgendados(); 
+        }
+
+        function obtenerDatosFiltrados() {
+            if(asesoresSeleccionados.length === 0) return [...datosHoyGlobal];
+            return datosHoyGlobal.filter(ag => asesoresSeleccionados.includes(ag.nombre));
+        }
+
+        function extraerHoraExacta(valorOriginal) {
+            if (valorOriginal === null || valorOriginal === undefined || valorOriginal === '') return '--:--:--';
+            let strValor = String(valorOriginal).trim();
+            if(!isNaN(strValor) && !strValor.includes(':')) {
+                let num = parseFloat(strValor); let totalSegundos = Math.floor(num * 24 * 60 * 60);
+                let h = Math.floor(totalSegundos / 3600); let m = Math.floor((totalSegundos % 3600) / 60); let s = totalSegundos % 60;
+                return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            }
+            if(strValor.includes(':')) { let partes = strValor.split(' '); return partes.pop(); }
+            return '--:--:--';
+        }
+
+        function extraerHora(valorOriginal) { let hExacta = extraerHoraExacta(valorOriginal); if(hExacta === '--:--:--') return '00'; return hExacta.split(':')[0]; }
+        function horaASegundos(horaStr) { if(!horaStr || horaStr === '--:--:--') return 0; let p = horaStr.split(':'); return parseInt(p[0])*3600 + parseInt(p[1])*60 + parseInt(p[2]); }
+        function segundosAHoras(segundos) {
+            if(isNaN(segundos) || segundos < 0) return "00:00:00";
+            let h = Math.floor(segundos / 3600); let m = Math.floor((segundos % 3600) / 60); let s = Math.floor(segundos % 60);
+            return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+
+        function verificarLlamadaPosterior(telefono, horaAgenda, baseData) {
+            let gestionesTelefono = baseData.filter(row => String(row['telefono']) === String(telefono));
+            for(let i=0; i<gestionesTelefono.length; i++) {
+                let hInicioStr = extraerHoraExacta(gestionesTelefono[i]['hora inicio']);
+                if(hInicioStr > horaAgenda && hInicioStr !== '--:--:--') return true; 
+            }
+            return false; 
+        }
+
+        document.getElementById('fileUpload').addEventListener('change', (e) => leerExcel(e.target.files, 'hoy'), false);
+        document.getElementById('fileUploadAyer').addEventListener('change', (e) => leerExcel(e.target.files, 'ayer'), false);
+
+        function leerExcel(files, tipo) {
+            if(files.length === 0) return;
+            if(tipo === 'hoy') document.getElementById('file-status').innerText = `Procesando...`;
+            let allData = []; let filesProcessed = 0;
+            for (let i = 0; i < files.length; i++) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array', cellDates: true}); 
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        let jsonData = XLSX.utils.sheet_to_json(sheet, { range: 1, raw: false, dateNF: 'hh:mm:ss' }); 
+                        allData = allData.concat(jsonData);
+                    } catch(err) { console.error("Error leyendo", err); alert("Error al leer Excel."); }
+                    
+                    filesProcessed++;
+                    if(filesProcessed === files.length) {
+                        if(tipo === 'hoy') { rawDataHoy = allData; procesarDatosHoy(allData); procesarHoras(); document.getElementById('file-status').innerText = `Base actual cargada.`; } 
+                        else { procesarDatosAyer(allData); }
+                    }
+                };
+                reader.readAsArrayBuffer(files[i]);
+            }
+        }
+
+        function procesarDatosHoy(data) {
+            if(!data || data.length === 0) return;
+            document.getElementById('total-registros').innerText = `Registros totales: ${data.length}`;
+            asesoresSeleccionados = []; actualizarUIFiltros();
+            
+            let agentesMap = {}; let basesMap = {}; let nivel1Map = { 'TIPIFICACION': 0, 'SISTEMA': 0 };
+            let modalidadMap = {}; let tipisGlobalMap = {}; agendadosGlobal = []; 
+            let totalGestiones = data.length; let sumTmo = 0, sumAcw = 0, cierresTiempoGlobal = 0;
+            let contEfectivos = 0, contNoEfectivos = 0, contNoContacto = 0, contTerceros = 0;
+            let contCompromisos = 0, contYaPago = 0;
+
+            data.forEach(row => {
+                let usuario = row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO';
+                let tipiLimpia = limpiarTipi(row['tipificacion']);
+                let tipiCompleta = row['tipificacion'] ? String(row['tipificacion']).trim() : 'SIN TIPIFICACION'; 
+                let motivo = row['motivo caida'] ? String(row['motivo caida']).trim().toLowerCase() : 'desconocido';
+                let base = row['base'] ? String(row['base']).trim() : 'DESCONOCIDA';
+                let nivel1 = row['nivel_1'] ? String(row['nivel_1']).trim() : 'DESCONOCIDO';
+                let nivel2 = row['nivel_2'] ? String(row['nivel_2']).trim().toUpperCase() : '';
+                let isCierreTiempo = row['cierre por tiempo'] && String(row['cierre por tiempo']).trim().toLowerCase() === 'si';
+                let telefono = row['telefono'] ? String(row['telefono']) : 'Sin número';
+                let dni = row['dato'] || row['dni'] || row['documento'] || 'S/DNI';
+                let horaExacta = extraerHoraExacta(row['hora inicio']);
+                let tmo = parseFloat(row['tiempo conversacion']) || 0;
+                let acw = parseFloat(row['acw']) || 0;
+                let cola = parseFloat(row['tiempo cola']) || 0;
+
+                sumTmo += tmo; sumAcw += acw;
+                if(isCierreTiempo) cierresTiempoGlobal++;
+                basesMap[base] = (basesMap[base] || 0) + 1;
+                modalidadMap[motivo] = (modalidadMap[motivo] || 0) + 1;
+                tipisGlobalMap[tipiCompleta] = (tipisGlobalMap[tipiCompleta] || 0) + 1; 
+                
+                if(nivel1.includes('TIPIFICACION')) nivel1Map['TIPIFICACION']++;
+                else if(nivel1.includes('SISTEMA')) nivel1Map['SISTEMA']++;
+
+                if(!agentesMap[usuario]) {
+                    agentesMap[usuario] = { 
+                        nombre: usuario, gestiones: 0, sumTmo: 0, sumAcw: 0, sumCola: 0,
+                        efectivos: 0, noEfectivos: 0, terceros: 0, noContacto: 0, compromisos: 0, yaPagos: 0,
+                        modPredictivo: 0, modManual: 0, efectivosManual: 0, cierresPorTiempoIndividual: 0,
+                        desgloseEfectivos: {}, desgloseNoEfectivos: {}, desgloseTerceros: {}, desgloseNoContacto: {}, llamadas: []
+                    };
+                }
+
+                let ag = agentesMap[usuario];
+                ag.gestiones++; ag.sumTmo += tmo; ag.sumAcw += acw; ag.sumCola += cola;
+                if(isCierreTiempo) ag.cierresPorTiempoIndividual++;
+                ag.llamadas.push({ startSec: horaASegundos(horaExacta), duration: tmo });
+
+                if(efectivosList.includes(tipiLimpia)) { contEfectivos++; ag.efectivos++; ag.desgloseEfectivos[tipiCompleta] = (ag.desgloseEfectivos[tipiCompleta] || 0) + 1; }
+                else if(noEfectivosList.includes(tipiLimpia)) { contNoEfectivos++; ag.noEfectivos++; ag.desgloseNoEfectivos[tipiCompleta] = (ag.desgloseNoEfectivos[tipiCompleta] || 0) + 1; }
+                else if(tercerosList.includes(tipiLimpia)) { contTerceros++; ag.terceros++; ag.desgloseTerceros[tipiCompleta] = (ag.desgloseTerceros[tipiCompleta] || 0) + 1; }
+                else { contNoContacto++; ag.noContacto++; ag.desgloseNoContacto[tipiCompleta] = (ag.desgloseNoContacto[tipiCompleta] || 0) + 1; }
+
+                if(compromisosList.includes(tipiLimpia)) { contCompromisos++; ag.compromisos++; }
+                if(yaPagoList.includes(tipiLimpia)) { contYaPago++; ag.yaPagos++; }
+                if(motivo.includes('predictivo')) ag.modPredictivo++;
+                else if(motivo.includes('manual')) { ag.modManual++; if(efectivosList.includes(tipiLimpia)) ag.efectivosManual++; }
+
+                if(nivel2 === 'VOLVER A LLAMAR') agendadosGlobal.push({ asesor: usuario, telefono: telefono, dni: dni, hora: horaExacta });
+            });
+
+            document.getElementById('kpi-gestiones').innerText = totalGestiones.toLocaleString();
+            document.getElementById('kpi-tmo').innerText = (sumTmo / totalGestiones).toFixed(1) + 's';
+            document.getElementById('kpi-acw').innerText = (sumAcw / totalGestiones).toFixed(1) + 's';
+            document.getElementById('kpi-cierre').innerText = cierresTiempoGlobal.toLocaleString();
+            document.getElementById('kpi-efectivo-pct').innerText = ((contEfectivos / totalGestiones) * 100).toFixed(1) + '%';
+            document.getElementById('kpi-efectivo-cnt').innerText = `${contEfectivos.toLocaleString()} llamadas (Titular)`;
+            document.getElementById('kpi-noefectivo-pct').innerText = ((contNoEfectivos / totalGestiones) * 100).toFixed(1) + '%';
+            document.getElementById('kpi-noefectivo-cnt').innerText = `${contNoEfectivos.toLocaleString()} llamadas (Cortan/Reclamo)`;
+            document.getElementById('kpi-nocontacto-pct').innerText = (((contNoContacto + contTerceros) / totalGestiones) * 100).toFixed(1) + '%';
+            document.getElementById('kpi-nocontacto-cnt').innerText = `${(contNoContacto + contTerceros).toLocaleString()} llamadas (Buzón/Terceros)`;
+            document.getElementById('kpi-compromisos').innerText = contCompromisos;
+            document.getElementById('kpi-yapago').innerText = contYaPago;
+
+            datosHoyGlobal = Object.values(agentesMap).map(a => {
+                let tasaConversion = a.gestiones > 0 ? ((a.compromisos + a.yaPagos) / a.gestiones) * 100 : 0;
+                a.llamadas.sort((x,y) => x.startSec - y.startSec);
+                let waitTotal = 0; let validGaps = 0;
+                for(let i=0; i < a.llamadas.length - 1; i++) {
+                    let gap = a.llamadas[i+1].startSec - (a.llamadas[i].startSec + a.llamadas[i].duration);
+                    if(gap > 0 && gap < 28800) { waitTotal += gap; validGaps++; }
+                }
+                let ocupacion = (a.sumTmo + waitTotal) > 0 ? (a.sumTmo / (a.sumTmo + waitTotal)) * 100 : 0;
+                return { ...a, tmo: a.sumTmo / a.gestiones, acw: a.sumAcw / a.gestiones, cola: a.sumCola / a.gestiones, conversion: parseFloat(tasaConversion.toFixed(2)), tiempoConversacionTotal: a.sumTmo, tiempoEsperaTotal: waitTotal, promedioEspera: validGaps > 0 ? (waitTotal / validGaps) : 0, ocupacion: parseFloat(ocupacion.toFixed(1)) };
+            });
+
+            let topAgent = null; let maxScore = -1;
+            datosHoyGlobal.forEach(ag => {
+                let score = ag.compromisos + ag.yaPagos;
+                if(score > maxScore) { maxScore = score; topAgent = ag; }
+                else if(score === maxScore && score > 0) { if(ag.efectivos > topAgent.efectivos) { topAgent = ag; } }
+            });
+            if(topAgent && maxScore > 0) {
+                document.getElementById('mvp-nombre').innerText = topAgent.nombre;
+                document.getElementById('mvp-logros').innerHTML = `Logró <strong>${topAgent.compromisos} Compromisos</strong> y <strong>${topAgent.yaPagos} Pagos</strong>`;
+            } else {
+                document.getElementById('mvp-nombre').innerText = "Aún sin pagos/promesas";
+                document.getElementById('mvp-logros').innerText = "Motiva al equipo a cerrar acuerdos.";
+            }
+
+            const badge = document.getElementById('badge-agendados'); badge.innerText = agendadosGlobal.length;
+            if(agendadosGlobal.length > 0) badge.classList.remove('hidden'); else badge.classList.add('hidden');
+
+            renderListaAgendados(); renderizarTodasLasTablas();
+            generarGraficos(basesMap, nivel1Map, tipisGlobalMap, modalidadMap, contEfectivos, contNoEfectivos, (contNoContacto + contTerceros));
+        }
+
+        function abrirModalDesglose(asesor, categoria) {
+            let agente = datosHoyGlobal.find(a => a.nombre === asesor); if(!agente) return;
+            contextoModal.asesor = asesor; contextoModal.categoria = categoria;
+            let objDesglose = {}; let titulo = ""; let colorClase = "";
+            if(categoria === 'efectivos') { objDesglose = agente.desgloseEfectivos; titulo = "CONTACTO EFECTIVO"; colorClase = "bg-emerald-600"; }
+            if(categoria === 'noEfectivos') { objDesglose = agente.desgloseNoEfectivos; titulo = "NO EFECTIVO"; colorClase = "bg-orange-600"; }
+            if(categoria === 'terceros') { objDesglose = agente.desgloseTerceros; titulo = "TERCEROS"; colorClase = "bg-amber-500"; }
+            if(categoria === 'noContacto') { objDesglose = agente.desgloseNoContacto; titulo = "NO CONTACTO"; colorClase = "bg-rose-600"; }
+            document.getElementById('modal-header').className = `px-6 py-4 border-b flex justify-between items-center text-white rounded-t-xl ${colorClase}`;
+            document.getElementById('modal-title').innerText = `Desglose: ${titulo}`; document.getElementById('modal-asesor').innerText = asesor;
+            let ul = document.getElementById('modal-list'); ul.innerHTML = '';
+            let entradas = Object.entries(objDesglose).sort((a,b) => b[1] - a[1]); 
+            if(entradas.length === 0) { ul.innerHTML = '<li class="py-4 text-center text-gray-500 italic">No hay tipificaciones en esta categoría.</li>'; } 
+            else { entradas.forEach(([tipi, cant]) => { ul.innerHTML += `<li class="py-3 flex justify-between items-center hover:bg-gray-50 transition px-2 rounded"><span class="text-xs font-bold text-gray-700">${tipi}</span><span class="font-black text-sm text-gray-900 bg-gray-100 px-3 py-1 rounded-full shadow-inner border border-gray-200">${cant}</span></li>`; }); }
+            const modal = document.getElementById('modal-overlay'); modal.classList.remove('hidden'); setTimeout(() => { modal.style.opacity = '1'; }, 10);
+        }
+        function cerrarModal() { const modal = document.getElementById('modal-overlay'); modal.style.opacity = '0'; setTimeout(() => { modal.classList.add('hidden'); }, 300); }
+        document.getElementById('modal-overlay').addEventListener('click', function(e) { if (e.target === this) cerrarModal(); });
+
+        document.getElementById('btn-descarga-modal').addEventListener('click', function() {
+            if(!rawDataHoy || rawDataHoy.length === 0) { alert("No hay datos cargados."); return; }
+            let dataFiltrada = rawDataHoy.filter(row => {
+                let rUsuario = row['usuario'] ? String(row['usuario']).trim() : '';
+                let rTipiLimpia = limpiarTipi(row['tipificacion']);
+                let rTipiOriginal = row['tipificacion'] ? String(row['tipificacion']).trim() : '';
+                if (rUsuario !== contextoModal.asesor) return false;
+                if (contextoModal.categoria === 'efectivos') return efectivosList.includes(rTipiLimpia);
+                if (contextoModal.categoria === 'noEfectivos') return noEfectivosList.includes(rTipiLimpia);
+                if (contextoModal.categoria === 'terceros') return tercerosList.includes(rTipiLimpia);
+                if (contextoModal.categoria === 'noContacto') {
+                    if (!efectivosList.includes(rTipiLimpia) && !noEfectivosList.includes(rTipiLimpia) && !tercerosList.includes(rTipiLimpia)) return true;
+                    return false;
+                } return false;
+            });
+            if(dataFiltrada.length === 0) { alert("No hay detalles que descargar."); return; }
+            let exportData = dataFiltrada.map((row, index) => {
+                return { "N°": index + 1, "Asesor": row['usuario'] || '', "Categoría": contextoModal.categoria.toUpperCase(), "Tipificación Original": row['tipificacion'] || '', "Nombre de Cliente": row['nombre_cliente'] || row['nombre'] || row['cliente'] || 'NO DISPONIBLE EN BASE', "Teléfono": row['telefono'] || '', "DNI (Dato)": row['dato'] || row['dni'] || row['documento'] || '', "Fecha": row['fecha'] || '', "Hora": row['hora inicio'] || '' };
+            });
+            const ws = XLSX.utils.json_to_sheet(exportData); ws['!cols'] = [ {wch:5}, {wch:30}, {wch:15}, {wch:40}, {wch:35}, {wch:15}, {wch:15}, {wch:12}, {wch:10} ];
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Detalle Clientes"); XLSX.writeFile(wb, `Detalle_${contextoModal.categoria}_${contextoModal.asesor.split(' ')[0]}.xlsx`);
+        });
+
+        function procesarHoras() {
+            if(rawDataHoy.length === 0) return;
+            let dataParaHoras = asesoresSeleccionados.length > 0 ? rawDataHoy.filter(row => asesoresSeleccionados.includes(row['usuario'] ? String(row['usuario']).trim() : '')) : rawDataHoy;
+            let horasAgenteMap = {}; let setHorasTotales = new Set(); let totalesGeneralesPorHora = {}; 
+            dataParaHoras.forEach(row => {
+                let asesor = row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO';
+                let horaHH = extraerHora(row['hora inicio']); let tipi = limpiarTipi(row['tipificacion']);
+                setHorasTotales.add(horaHH);
+                if(!horasAgenteMap[asesor]) horasAgenteMap[asesor] = {};
+                if(!horasAgenteMap[asesor][horaHH]) horasAgenteMap[asesor][horaHH] = { total: 0, efectivos: 0, noEfectivos: 0, terceros: 0, noContacto: 0 };
+                horasAgenteMap[asesor][horaHH].total++;
+                if(efectivosList.includes(tipi)) horasAgenteMap[asesor][horaHH].efectivos++; else if(tercerosList.includes(tipi)) horasAgenteMap[asesor][horaHH].terceros++; else if(noEfectivosList.includes(tipi)) horasAgenteMap[asesor][horaHH].noEfectivos++; else horasAgenteMap[asesor][horaHH].noContacto++; 
+                if(!totalesGeneralesPorHora[horaHH]) totalesGeneralesPorHora[horaHH] = 0; totalesGeneralesPorHora[horaHH]++;
+            });
+            let sortedHoras = Array.from(setHorasTotales).sort();
+            if(chartHorasInstance) chartHorasInstance.destroy();
+            chartHorasInstance = new Chart(document.getElementById('chartHoras'), { type: 'bar', data: { labels: sortedHoras.map(h => `${h}:00`), datasets: [{ label: 'Total Gestiones', data: sortedHoras.map(h => totalesGeneralesPorHora[h] || 0), backgroundColor: '#8b5cf6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+
+            const theadPivote = document.getElementById('tabla-horas-pivote'); theadPivote.innerHTML = '';
+            if(sortedHoras.length === 0 || Object.keys(horasAgenteMap).length === 0) { theadPivote.innerHTML = `<tr><td class="text-center py-6 text-gray-500">No hay datos en el filtro actual</td></tr>`; return; }
+            let theadHTML = `<thead class="sticky-header"><tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider"><th class="py-4 px-4 font-bold min-w-[200px] bg-slate-900 border-b border-slate-700 sticky-col z-20">Asesor</th>`;
+            sortedHoras.forEach(h => { theadHTML += `<th class="py-4 px-4 font-bold text-center border-b border-slate-700 min-w-[140px]"><i class="fas fa-clock text-slate-400 mr-1"></i> ${h}:00</th>`; }); theadHTML += `</tr></thead>`;
+            let tbodyHTML = `<tbody class="text-[10px] text-gray-700 divide-y divide-gray-200">`; let sortedAsesores = Object.keys(horasAgenteMap).sort();
+            sortedAsesores.forEach(asesor => {
+                tbodyHTML += `<tr class="hover:bg-indigo-50/30 transition"><td class="py-2 px-4 font-bold text-gray-800 text-xs whitespace-normal bg-white sticky-col">${asesor}</td>`;
+                sortedHoras.forEach(h => {
+                    let d = horasAgenteMap[asesor][h];
+                    if(d) { tbodyHTML += `<td class="py-2 px-2 border-r border-gray-100 align-top"><div class="flex flex-col gap-1 w-full bg-white p-1.5 rounded shadow-sm border border-gray-200"><div class="flex justify-between items-center bg-slate-100 px-1 rounded"><span class="font-bold text-gray-500 uppercase text-[9px]">Total</span><span class="font-black text-sm text-indigo-700">${d.total}</span></div><div class="flex justify-between text-emerald-700"><span>Efectivos</span><span class="font-bold">${d.efectivos}</span></div><div class="flex justify-between text-amber-600"><span>Terceros</span><span class="font-bold">${d.terceros}</span></div><div class="flex justify-between text-orange-600"><span>No Efect.</span><span class="font-bold">${d.noEfectivos}</span></div><div class="flex justify-between text-rose-600"><span>No Cont.</span><span class="font-bold">${d.noContacto}</span></div></div></td>`; } 
+                    else { tbodyHTML += `<td class="py-2 px-2 border-r border-gray-100 align-middle text-center"><span class="text-gray-300 italic text-xs">-</span></td>`; }
+                }); tbodyHTML += `</tr>`;
+            }); tbodyHTML += `</tbody>`; theadPivote.innerHTML = theadHTML + tbodyHTML;
+        }
+
+        function procesarDatosAyer(data) {
+            datosAyerMap = {}; data.forEach(row => { let usuario = row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO'; datosAyerMap[usuario] = (datosAyerMap[usuario] || 0) + 1; });
+            renderTablaVS(); alert("¡Base de Ayer procesada exitosamente! Revisa la pestaña Comparativa.");
+        }
+
+        function generarGraficos(basesMap, nivel1Map, tipisGlobalMap, modalidadMap, contEfectivos, contNoEfectivos, contNoContacto) {
+            let topBases = Object.entries(basesMap).sort((a,b) => b[1] - a[1]).slice(0, 10);
+            if(chartBasesInstance) chartBasesInstance.destroy(); chartBasesInstance = new Chart(document.getElementById('chartBases'), { type: 'bar', data: { labels: topBases.map(x => x[0]), datasets: [{ label: 'Gestiones', data: topBases.map(x => x[1]), backgroundColor: '#3b82f6', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+
+            if(chartNivel1Instance) chartNivel1Instance.destroy(); chartNivel1Instance = new Chart(document.getElementById('chartNivel1'), { type: 'doughnut', data: { labels: ['Tipificación', 'Sistema'], datasets: [{ data: [nivel1Map['TIPIFICACION'], nivel1Map['SISTEMA']], backgroundColor: ['#8b5cf6', '#cbd5e1'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } } });
+
+            let topTipis = Object.entries(tipisGlobalMap).sort((a,b) => b[1] - a[1]).slice(0, 5); let cleanTipisLabels = topTipis.map(x => String(x[0]).replace('TIPIFICACION-', '').replace('CATEGORIA-', '').replace('SISTEMA-', ''));
+            if(chartTipisInstance) chartTipisInstance.destroy(); chartTipisInstance = new Chart(document.getElementById('chartTipis'), { type: 'bar', data: { labels: cleanTipisLabels, datasets: [{ label: 'Cantidad', data: topTipis.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+
+            let modKeys = Object.keys(modalidadMap).map(k => k === 'predictivo' ? 'Predictivo' : (k === 'manual' ? 'Manual' : k)); let modVals = Object.values(modalidadMap);
+            if(chartModalidadInstance) chartModalidadInstance.destroy(); chartModalidadInstance = new Chart(document.getElementById('chartModalidad'), { type: 'pie', data: { labels: modKeys, datasets: [{ data: modVals, backgroundColor: ['#14b8a6', '#f43f5e', '#eab308'], borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
+
+            if(chartEfectividadInstance) chartEfectividadInstance.destroy(); chartEfectividadInstance = new Chart(document.getElementById('chartEfectividad'), { type: 'doughnut', data: { labels: ['Efectivo', 'No Efectivo', 'No Contacto/Tercero'], datasets: [{ data: [contEfectivos, contNoEfectivos, contNoContacto], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 2, hoverOffset: 4 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'right' } } } });
+            
+            let datosFiltradosChartEspera = obtenerDatosFiltrados().sort((a,b) => b.gestiones - a.gestiones).slice(0,10);
+            if(chartEsperaInstance) chartEsperaInstance.destroy();
+            chartEsperaInstance = new Chart(document.getElementById('chartEspera'), { type: 'bar', data: { labels: datosFiltradosChartEspera.map(x => String(x.nombre).split(' ')[0] + " " + (String(x.nombre).split(' ')[1] || '')), datasets: [ { label: 'Tiempo Hablado (Segundos)', data: datosFiltradosChartEspera.map(x => x.tiempoConversacionTotal), backgroundColor: '#10b981' }, { label: 'Tiempo Espera Muerta (Segundos)', data: datosFiltradosChartEspera.map(x => x.tiempoEsperaTotal), backgroundColor: '#f43f5e' } ] }, options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } } });
+        }
+
+        function ordenarGlobal(columna, tablaId) {
+            if(sortColumn === columna) sortAsc = !sortAsc; else { sortColumn = columna; sortAsc = false; }
+            datosHoyGlobal.sort((a, b) => { let valA = a[columna], valB = b[columna]; if(typeof valA === 'string') return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA); else return sortAsc ? valA - valB : valB - valA; });
+            renderizarTodasLasTablas();
+        }
+
+        function renderizarTodasLasTablas() { renderTablaOperativa(); renderTablaEfectividad(); renderTablaModalidad(); renderTablaVS(); renderTablaEspera(); }
+
+        function renderTablaOperativa() {
+            const tbody = document.getElementById('tabla-todos-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
+            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            datos.forEach(ag => {
+                let acwStyle = ag.acw > 35 ? 'bg-red-50 text-red-700 font-bold' : (ag.acw > 25 ? 'bg-amber-50 text-amber-700' : 'text-gray-600');
+                let diagnostico = ag.acw > 40 ? `<span class="bg-rose-100 text-rose-700 px-2 py-1 rounded text-[10px] font-bold">Alto ACW</span>` : (ag.acw <= 25 && ag.gestiones > 50 ? `<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[10px] font-bold">Eficiente</span>` : `<span class="text-xs text-gray-400">Normal</span>`);
+                let cierreStyle = ag.cierresPorTiempoIndividual > 10 ? 'font-bold text-rose-600 bg-rose-50/50' : 'font-semibold text-gray-500';
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm flex items-center gap-3 min-w-[250px] sticky-col"><div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">${ag.nombre.substring(0,2)}</div><span class="font-semibold">${ag.nombre}</span></td><td class="py-3 px-4 text-center font-bold text-gray-700">${ag.gestiones}</td><td class="py-3 px-4 text-center text-sm text-gray-600">${ag.tmo.toFixed(1)}s</td><td class="py-3 px-4 text-center text-sm"><span class="px-2 py-1 rounded ${acwStyle}">${ag.acw.toFixed(1)}s</span></td><td class="py-3 px-4 text-center text-sm text-gray-600">${ag.cola.toFixed(1)}s</td><td class="py-3 px-4 text-center ${cierreStyle}">${ag.cierresPorTiempoIndividual}</td><td class="py-3 px-4 text-center">${diagnostico}</td></tr>`;
+            });
+        }
+
+        function renderTablaEfectividad() {
+            const tbody = document.getElementById('tabla-efectividad-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
+            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            datos.forEach(ag => {
+                let convHTML = ag.conversion > 0 ? `<span class="text-purple-700 font-black">${ag.conversion}%</span>` : `<span class="text-gray-400">0%</span>`;
+                let cellEf = ag.efectivos > 0 ? `<div class="font-bold text-emerald-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'efectivos')">${ag.efectivos}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
+                let cellNoEf = ag.noEfectivos > 0 ? `<div class="font-bold text-orange-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'noEfectivos')">${ag.noEfectivos}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
+                let cellTer = ag.terceros > 0 ? `<div class="font-bold text-amber-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'terceros')">${ag.terceros}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
+                let cellNoCo = ag.noContacto > 0 ? `<div class="font-bold text-rose-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'noContacto')">${ag.noContacto}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold">${ag.gestiones}</td><td class="py-3 px-4 text-center bg-emerald-50/20">${cellEf}</td><td class="py-3 px-4 text-center bg-orange-50/20">${cellNoEf}</td><td class="py-3 px-4 text-center bg-amber-50/20">${cellTer}</td><td class="py-3 px-4 text-center bg-rose-50/20">${cellNoCo}</td><td class="py-3 px-4 text-center font-bold text-indigo-600">${ag.compromisos}</td><td class="py-3 px-4 text-center font-bold text-emerald-600">${ag.yaPagos}</td><td class="py-3 px-4 text-center bg-purple-50/20">${convHTML}</td></tr>`;
+            });
+        }
+
+        function renderTablaModalidad() {
+            const tbody = document.getElementById('tabla-modalidad-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
+            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            datos.forEach(ag => { tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold text-gray-700">${ag.gestiones}</td><td class="py-3 px-4 text-center font-bold text-blue-600">${ag.modPredictivo}</td><td class="py-3 px-4 text-center font-bold text-orange-500">${ag.modManual}</td><td class="py-3 px-4 text-center font-bold text-emerald-600 bg-emerald-50/30 border-l border-emerald-100">${ag.efectivosManual}</td></tr>`; });
+        }
+
+        function renderTablaVS() {
+            const tbody = document.getElementById('tabla-vs-agentes'); if(Object.keys(datosAyerMap).length === 0) return; tbody.innerHTML = '';
+            let datos = obtenerDatosFiltrados(); if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            datos.forEach(ag => {
+                let gestAyer = datosAyerMap[ag.nombre] || 0; let gestHoy = ag.gestiones; let brecha = gestHoy - gestAyer;
+                let iconBrecha = brecha > 0 ? `<i class="fas fa-arrow-up text-emerald-500 mr-1"></i> <span class="text-emerald-600 font-bold">+${brecha}</span>` : (brecha < 0 ? `<i class="fas fa-arrow-down text-rose-500 mr-1"></i> <span class="text-rose-600 font-bold">${brecha}</span>` : `<span class="text-gray-400 font-bold">0</span>`);
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[200px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold text-gray-500 bg-gray-50">${gestAyer}</td><td class="py-3 px-4 text-center font-bold text-indigo-700 bg-indigo-50/50">${gestHoy}</td><td class="py-3 px-4 text-center bg-slate-50/50">${iconBrecha}</td></tr>`;
+            });
+        }
+
+        function renderTablaEspera() {
+            const tbody = document.getElementById('tabla-espera-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
+            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            datos.forEach(ag => {
+                let ocupacionStyle = ag.ocupacion >= 50 ? 'text-emerald-600' : 'text-rose-600';
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold text-gray-700">${ag.gestiones}</td><td class="py-3 px-4 text-center font-bold text-emerald-600 bg-emerald-50/20">${segundosAHoras(ag.tiempoConversacionTotal)}</td><td class="py-3 px-4 text-center font-bold text-rose-600 bg-rose-50/20">${segundosAHoras(ag.tiempoEsperaTotal)}</td><td class="py-3 px-4 text-center font-semibold text-gray-600">${segundosAHoras(ag.promedioEspera)}</td><td class="py-3 px-4 text-center font-black ${ocupacionStyle} bg-indigo-50/20">${ag.ocupacion.toFixed(1)}%</td></tr>`;
+            });
+        }
+
+        function renderListaAgendados() {
+            const lista = document.getElementById('lista-agendados');
+            if(agendadosGlobal.length === 0) { lista.innerHTML = `<div class="text-center py-10 text-amber-500/50"><i class="fas fa-inbox text-4xl mb-2"></i><p class="text-sm font-semibold">Sin agendados detectados</p></div>`; return; }
+            let agendadosMostrados = agendadosGlobal;
+            if(asesoresSeleccionados.length > 0) { agendadosMostrados = agendadosGlobal.filter(agenda => asesoresSeleccionados.includes(agenda.asesor)); }
+            if(agendadosMostrados.length === 0) { lista.innerHTML = `<div class="text-center py-10 text-amber-500/50"><p class="text-sm font-semibold">El asesor no tiene agendados.</p></div>`; return; }
+            
+            lista.innerHTML = '';
+            agendadosMostrados.sort((a,b) => a.hora.localeCompare(b.hora));
+            agendadosMostrados.forEach(agenda => {
+                let fueLlamado = verificarLlamadaPosterior(agenda.telefono, agenda.hora, rawDataHoy);
+                let statusHTML = fueLlamado ? `<span class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2 py-0.5 rounded text-[9px] font-bold shadow-sm ml-2 uppercase"><i class="fas fa-check"></i> Llamado</span>` : `<span class="bg-rose-100 text-rose-700 border border-rose-300 px-2 py-0.5 rounded text-[9px] font-bold shadow-sm ml-2 uppercase"><i class="fas fa-exclamation-triangle"></i> Pendiente</span>`;
+                lista.innerHTML += `<div class="bg-white border-l-4 border-amber-400 p-3 mb-2 shadow-sm rounded-r flex justify-between items-center hover:bg-amber-50 transition"><div><div class="flex items-center"><p class="font-bold text-amber-900 text-sm tracking-widest">${agenda.telefono}</p>${statusHTML}</div><p class="text-[11px] text-gray-600 font-medium mt-0.5"><i class="fas fa-id-card mr-1 text-gray-400"></i> ${agenda.dni}</p><p class="text-[10px] text-gray-500 uppercase mt-1 truncate max-w-[200px]" title="${agenda.asesor}"><i class="fas fa-user-circle mr-1"></i> ${agenda.asesor}</p></div><div class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold border border-amber-200"><i class="fas fa-clock mr-1"></i> ${agenda.hora}</div></div>`;
+            });
+        }
+
+        window.onload = function() { document.getElementById('file-status').innerText = "Sube tus archivos Excel para empezar."; }
+    </script>
+</body>
+</html>
