@@ -11,19 +11,26 @@
     <style>
         .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .card-hover:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        
         .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
         .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
         .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
         .tab-btn.active { border-bottom-width: 4px; border-color: #4f46e5; color: #4f46e5; font-weight: bold; background-color: #f8fafc; }
         .sortable:hover { cursor: pointer; color: #4f46e5; }
+        
         .sticky-header th { position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1); }
+        
         @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.5; } 80% { transform: scale(1.2); opacity: 0; } 100% { transform: scale(1); opacity: 0; } }
         .pulse-badge::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9999px; border: 2px solid #f43f5e; animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        
         .sticky-col { position: sticky; left: 0; z-index: 5; background-color: white; border-right: 2px solid #e2e8f0; }
         .sticky-header .sticky-col { z-index: 15; }
+        
         .drilldown-cell { cursor: pointer; transition: all 0.2s; position: relative; }
         .drilldown-cell:hover { transform: scale(1.1); text-decoration: underline; font-weight: 900; }
+        
         #modal-overlay { backdrop-filter: blur(4px); }
     </style>
 </head>
@@ -61,6 +68,7 @@
                     <p class="text-xs text-indigo-300">Supervisor: Jonatan Santiago | <span id="total-registros">Esperando base de datos HOY...</span></p>
                 </div>
             </div>
+            
             <div class="bg-indigo-800 p-2 rounded-lg border border-indigo-600 flex items-center gap-3">
                 <div class="flex flex-col text-right">
                     <span class="text-xs font-bold text-indigo-200">BASE HOY (Actual)</span>
@@ -78,23 +86,26 @@
     <div class="bg-white border-b border-gray-200 shadow-sm relative z-40 overflow-x-auto whitespace-nowrap table-scroll">
         <div class="container mx-auto flex">
             <button onclick="cambiarTab('tab-operativo')" id="btn-operativo" class="tab-btn active px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
-                <i class="fas fa-headset mr-2"></i> 1. Visión Operativa
+                <i class="fas fa-headset mr-2"></i> 1. Operativa
             </button>
             <button onclick="cambiarTab('tab-efectividad')" id="btn-efectividad" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
-                <i class="fas fa-chart-pie mr-2"></i> 2. Efectividad/Pagos
+                <i class="fas fa-chart-pie mr-2"></i> 2. Efectividad
             </button>
             <button onclick="cambiarTab('tab-modalidad')" id="btn-modalidad" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
                 <i class="fas fa-robot mr-2"></i> 3. Pred vs Manual
             </button>
             <button onclick="cambiarTab('tab-vs')" id="btn-vs" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm relative">
-                <i class="fas fa-balance-scale mr-2 text-rose-500"></i> 4. Comparativa y Agendados
+                <i class="fas fa-balance-scale mr-2 text-rose-500"></i> 4. VS Ayer / Agendados
                 <span id="badge-agendados" class="hidden absolute top-2 right-2 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full pulse-badge relative">0</span>
             </button>
             <button onclick="cambiarTab('tab-horas')" id="btn-horas" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
-                <i class="fas fa-clock mr-2 text-amber-500"></i> 5. Productividad x Hora
+                <i class="fas fa-clock mr-2 text-amber-500"></i> 5. Productividad Hora
             </button>
             <button onclick="cambiarTab('tab-espera')" id="btn-espera" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
                 <i class="fas fa-hourglass-half mr-2 text-cyan-500"></i> 6. Llamada vs Espera
+            </button>
+            <button onclick="cambiarTab('tab-cruce')" id="btn-cruce" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
+                <i class="fas fa-check-double mr-2 text-emerald-500"></i> 7. Cruce de Acuerdos
             </button>
         </div>
     </div>
@@ -103,7 +114,7 @@
     <div class="bg-indigo-50 border-b border-indigo-100 shadow-inner p-4 mb-4">
         <div class="container mx-auto flex flex-col md:flex-row md:items-start gap-4">
             <div class="w-full md:w-1/3 relative">
-                <label class="text-xs font-bold text-indigo-800 uppercase tracking-wide mb-2 block"><i class="fas fa-search mr-1"></i> Buscar Asesores</label>
+                <label class="text-xs font-bold text-indigo-800 uppercase tracking-wide mb-2 block"><i class="fas fa-search mr-1"></i> Buscar Asesores (Filtro Global)</label>
                 <input type="text" id="buscador-asesores" placeholder="Ej: DIAZ VENTURA..." class="w-full border border-indigo-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 shadow-sm">
                 <ul id="sugerencias-asesores" class="absolute z-50 w-full bg-white border border-gray-200 rounded-lg shadow-xl mt-1 hidden max-h-48 overflow-y-auto text-sm"></ul>
             </div>
@@ -118,6 +129,18 @@
 
     <div class="container mx-auto p-4">
         
+        <!-- Alerta de tipificaciones no reconocidas -->
+        <div id="alerta-no-reconocidas" class="hidden bg-yellow-50 border border-yellow-300 rounded-xl p-4 mb-6 shadow-sm">
+            <div class="flex items-start gap-3">
+                <i class="fas fa-exclamation-triangle text-yellow-500 text-xl mt-1"></i>
+                <div class="flex-1">
+                    <h3 class="font-bold text-yellow-800 text-sm">Tipificaciones no reconocidas (<span id="no-reconocidas-total">0</span> gestiones)</h3>
+                    <p class="text-xs text-yellow-700 mb-2">Estas tipificaciones no están en ninguna lista y se están contando como "No Contacto". Agrégalas a la lista que corresponda para clasificarlas bien.</p>
+                    <ul id="no-reconocidas-lista" class="text-xs text-yellow-900 grid grid-cols-1 md:grid-cols-2 gap-1"></ul>
+                </div>
+            </div>
+        </div>
+
         <!-- PESTAÑA 1: VISIÓN OPERATIVA -->
         <div id="tab-operativo" class="block">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -131,7 +154,7 @@
                     <p class="text-xs font-bold text-gray-400 uppercase">ACW Promedio</p><h3 class="text-2xl font-bold text-gray-800 mt-1" id="kpi-acw">0s</h3>
                 </div>
                 <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500 card-hover">
-                    <p class="text-xs font-bold text-gray-400 uppercase">Cierre por Tiempo</p><h3 class="text-2xl font-bold text-rose-600 mt-1" id="kpi-cierre">0</h3>
+                    <p class="text-xs font-bold text-gray-400 uppercase">Cierre por Tiempo (Global)</p><h3 class="text-2xl font-bold text-rose-600 mt-1" id="kpi-cierre">0</h3>
                 </div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
@@ -148,12 +171,12 @@
                     <table class="min-w-full text-left border-collapse relative">
                         <thead class="sticky-header">
                             <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
-                                <th class="py-4 px-4 font-bold min-w-[250px] bg-slate-100 border-b border-slate-200 sortable sticky-col" onclick="ordenarGlobal('nombre', 'tabla-todos-agentes')">Asesor</th>
-                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('gestiones', 'tabla-todos-agentes')">Gestiones</th>
-                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('tmo', 'tabla-todos-agentes')">TMO (s)</th>
-                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('acw', 'tabla-todos-agentes')">ACW (s)</th>
-                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('cola', 'tabla-todos-agentes')">T. Cola</th>
-                                <th class="py-4 px-4 font-bold text-center bg-rose-50 border-b border-rose-200 text-rose-700 sortable" onclick="ordenarGlobal('cierresPorTiempoIndividual', 'tabla-todos-agentes')">Cierre x Tiempo</th>
+                                <th class="py-4 px-4 font-bold min-w-[250px] bg-slate-100 border-b border-slate-200 sortable sticky-col" onclick="ordenarGlobal('nombre', 'tabla-todos-agentes')">Asesor <i class="fas fa-sort ml-1"></i></th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('gestiones', 'tabla-todos-agentes')">Gestiones <i class="fas fa-sort ml-1"></i></th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('tmo', 'tabla-todos-agentes')">TMO (s) <i class="fas fa-sort ml-1"></i></th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('acw', 'tabla-todos-agentes')">ACW (s) <i class="fas fa-sort ml-1"></i></th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200 sortable" onclick="ordenarGlobal('cola', 'tabla-todos-agentes')">T. Cola <i class="fas fa-sort ml-1"></i></th>
+                                <th class="py-4 px-4 font-bold text-center bg-rose-50 border-b border-rose-200 text-rose-700 sortable" onclick="ordenarGlobal('cierresPorTiempoIndividual', 'tabla-todos-agentes')">Cierre x Tiempo <i class="fas fa-sort ml-1 text-rose-300"></i></th>
                                 <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Diagnóstico</th>
                             </tr>
                         </thead>
@@ -171,7 +194,7 @@
                     <h2 class="text-3xl md:text-4xl font-black" id="mvp-nombre">Esperando datos...</h2>
                     <p class="text-sm text-indigo-100 mt-2" id="mvp-logros">Liderando en conversiones y pagos.</p>
                 </div>
-                <i class="fas fa-medal text-7xl text-indigo-400 opacity-50 hidden md:block"></i>
+                <div class="hidden md:block"><i class="fas fa-medal text-7xl text-indigo-400 opacity-50"></i></div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-emerald-500 text-center card-hover">
@@ -203,10 +226,11 @@
                     <div class="relative h-48 flex justify-center w-full"><canvas id="chartEfectividad"></canvas></div>
                 </div>
             </div>
+
             <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
                 <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                     <h2 class="text-lg font-bold text-gray-800">Efectividad y Pagos por Asesor</h2>
-                    <p class="text-xs text-indigo-600 font-semibold bg-indigo-50 border border-indigo-100 px-3 py-2 rounded">Clic en los números para ver el desglose</p>
+                    <p class="text-xs text-indigo-600 font-semibold bg-indigo-50 border border-indigo-100 px-3 py-2 rounded">Clic en los números para ver el desglose exacto y descargar</p>
                 </div>
                 <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
                     <table class="min-w-full text-left border-collapse relative">
@@ -223,7 +247,36 @@
                                 <th class="py-4 px-4 font-bold text-center sortable text-purple-700 bg-purple-50 border-b border-purple-100" onclick="ordenarGlobal('conversion', 'tabla-efectividad-agentes')">Conversión %</th>
                             </tr>
                         </thead>
+                        <!-- Aquí se renderiza la lista de agentes más la Fila Total al final -->
                         <tbody id="tabla-efectividad-agentes" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- DETALLE DE CLIENTES DEL ASESOR (se abre al hacer clic en su nombre) -->
+            <div id="panel-detalle-asesor" class="hidden bg-white p-5 rounded-xl shadow-sm mb-10 border border-indigo-200">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800"><i class="fas fa-address-book mr-2 text-indigo-600"></i> Detalle de clientes: <span id="detalle-asesor-nombre" class="text-indigo-600"></span></h2>
+                        <p class="text-xs text-gray-500 mt-1" id="detalle-asesor-resumen"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="detalle-filtro-cat" onchange="renderDetalleAsesor()" class="border border-gray-300 rounded-lg px-3 py-2 text-xs font-semibold text-gray-700 focus:outline-none focus:border-indigo-500">
+                            <option value="todas">Todas las categorías</option>
+                            <option value="efectivos">Contacto Efectivo</option>
+                            <option value="noEfectivos">No Efectivo</option>
+                            <option value="terceros">Terceros</option>
+                            <option value="noContacto">No Contacto</option>
+                            <option value="cierre">Cierre por tiempo</option>
+                        </select>
+                        <button onclick="descargarDetalleAsesor()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 transition shadow"><i class="fas fa-file-excel mr-2"></i> Descargar</button>
+                        <button onclick="cerrarDetalleAsesor()" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-100 transition"><i class="fas fa-times mr-1"></i> Cerrar</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header" id="detalle-asesor-thead"></thead>
+                        <tbody id="detalle-asesor-tbody" class="text-sm text-gray-700 divide-y divide-gray-100"></tbody>
                     </table>
                 </div>
             </div>
@@ -282,7 +335,7 @@
             </div>
         </div>
 
-        <!-- PESTAÑA 5: PRODUCTIVIDAD X HORA -->
+        <!-- PESTAÑA 5: HORAS -->
         <div id="tab-horas" class="hidden">
             <div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100">
                 <h2 class="text-lg font-bold text-gray-800 mb-4">Distribución Total de Gestiones por Hora</h2>
@@ -296,7 +349,7 @@
             </div>
         </div>
 
-        <!-- PESTAÑA 6: LLAMADA VS ESPERA -->
+        <!-- PESTAÑA 6: ESPERA -->
         <div id="tab-espera" class="hidden">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                 <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-gray-100">
@@ -306,10 +359,6 @@
                 <div class="bg-cyan-50 border border-cyan-200 p-5 rounded-xl shadow-sm flex flex-col justify-center text-center">
                     <h2 class="text-lg font-bold text-cyan-800 mb-2"><i class="fas fa-info-circle mr-2"></i> ¿Cómo se calcula?</h2>
                     <p class="text-xs text-cyan-700 mb-4">El tiempo de espera es el intervalo entre que se corta una llamada y el instante en que ingresa la siguiente.</p>
-                    <div class="bg-white p-4 rounded-lg shadow-inner">
-                        <p class="text-[10px] font-bold text-gray-400 uppercase">Fórmula de Ocupación</p>
-                        <p class="text-sm font-black text-gray-700 mt-1">Llamada / (Llamada + Espera) %</p>
-                    </div>
                 </div>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
@@ -331,10 +380,46 @@
                 </div>
             </div>
         </div>
+
+        <!-- PESTAÑA 7: CRUCE -->
+        <div id="tab-cruce" class="hidden">
+            <div class="bg-emerald-50 border border-emerald-200 p-6 rounded-xl shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div><h3 class="text-emerald-800 font-bold text-lg"><i class="fas fa-check-double mr-2"></i> Subir Reporte de Acuerdos</h3></div>
+                <div><label for="fileUploadAcuerdos" class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 rounded-lg text-sm font-bold shadow-md"><i class="fas fa-file-excel mr-2"></i> Subir Base de Acuerdos</label><input type="file" id="fileUploadAcuerdos" class="hidden" accept=".xlsx, .xls, .csv"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-indigo-500"><p class="text-xs font-bold text-gray-400 uppercase">Total Acuerdos Cruzados</p><h3 class="text-2xl font-bold text-gray-800 mt-1" id="kpi-cruce-total">0</h3></div>
+                <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500"><p class="text-xs font-bold text-gray-400 uppercase">Monto Total Acuerdos</p><h3 class="text-2xl font-bold text-emerald-600 mt-1" id="kpi-cruce-monto">S/ 0.00</h3></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                    <h2 class="text-lg font-bold text-gray-800"><i class="fas fa-search-dollar mr-2 text-emerald-600"></i> Auditoría de Promesas y Pagos (Cruce por DNI)</h2>
+                    <button onclick="descargarCruceExcel()" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-4 py-2 rounded-lg text-sm font-bold transition shadow-sm border border-indigo-200"><i class="fas fa-download mr-2"></i> Exportar Cruce</button>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto table-scroll max-h-[600px] border border-slate-200 rounded-lg pb-2">
+                    <table class="min-w-full text-left border-collapse relative">
+                        <thead class="sticky-header">
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
+                                <th class="py-4 px-4 font-bold min-w-[200px] bg-slate-100 border-b border-slate-200 sticky-col">Asesor</th>
+                                <th class="py-4 px-4 font-bold bg-slate-100 border-b border-slate-200 min-w-[250px]">Cliente</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">DNI / Dato</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Monto</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Fecha Acuerdo</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Estado Acuerdo</th>
+                                <th class="py-4 px-4 font-bold text-center bg-slate-100 border-b border-slate-200">Estado Backoffice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-cruce-acuerdos" class="text-sm text-gray-700 divide-y divide-gray-100">
+                            <tr><td colspan="7" class="text-center py-8 text-gray-400 italic">Sube el archivo de Acuerdos para realizar el cruce automático con los DNI (columna "dato") de las gestiones.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        let rawDataHoy = []; let datosHoyGlobal = []; let datosAyerMap = {}; let agendadosGlobal = []; 
+        let rawDataHoy = []; let datosHoyGlobal = []; let datosAyerMap = {}; let agendadosGlobal = []; let datosAcuerdosGlobal = []; 
         let contextoModal = { asesor: '', categoria: '' }; let asesoresSeleccionados = []; 
         let sortColumn = 'gestiones'; let sortAsc = false;
 
@@ -346,18 +431,90 @@
         const efectivosList = ['CLIENTE CON POSIBILIDAD DE NEGOCIACION', 'PROMESA DE PAGO CON CONDONACION', 'PROMESA DE PAGO CON CONDONACION - EXCEPCION', 'PROMESA DE PAGO MULTIPLE CON DES', 'PROMESA DE PAGO MULTIPLE CON DES - EXCEPCIÓN', 'PROMESA DE PAGO MULTIPLE SIN DES', 'PROMESA DE PAGO PARCIAL', 'PROMESA DE PAGO TOTAL', 'RECORDATORIO DE PROMESA CONFIRMADA', 'RECORDATORIO DE PROMESA SIN CONFIRMAR', 'VOLVER A LLAMAR'];
         const noEfectivosList = ['CLIENTE CON RECLAMO', 'TRATAMIENTO A TITULAR'];
         const tercerosList = ['MENSAJE CON CONYUGE', 'MENSAJE CON FAMILIAR', 'MENSAJE CON TERCERO', 'MENSAJE CON TECERO RELACIONADO', 'MENSAJE CON TERCERO RELACIONADO'];
-        const noContactoList = ['CANCELO', 'CASILLA DE VOZ', 'CORTAN LLAMADA', 'FALLECIDO', 'FUERA DE SERVICIO - NO EXISTE', 'LLAMADA VACIA', 'RECORDATORIO DE PROMESA SIN CONTACTO', 'TELEFONO EQUIVOCADO', 'TELEFONO NO CONTESTA'];
+        const noContactoList = ['CANCELO', 'CASILLA DE VOZ', 'CORTAN LLAMADA', 'FALLECIDO', 'FUERA DE SERVICIO - NO EXISTE', 'LLAMADA VACIA', 'RECORDATORIO DE PROMESA SIN CONTACTO', 'TELEFONO EQUIVOCADO', 'TELEFONO NO CONTESTA', 'NO CONTACTO'];
         const compromisosList = ['PROMESA DE PAGO CON CONDONACION', 'PROMESA DE PAGO CON CONDONACION - EXCEPCION', 'PROMESA DE PAGO MULTIPLE CON DES', 'PROMESA DE PAGO MULTIPLE CON DES - EXCEPCIÓN', 'PROMESA DE PAGO MULTIPLE SIN DES', 'PROMESA DE PAGO PARCIAL', 'PROMESA DE PAGO TOTAL'];
         const yaPagoList = ['CANCELO'];
 
+        // ============================================================
+        // NORMALIZACIÓN: quita tildes, unifica guiones y espacios y pasa
+        // a mayúsculas. Se aplica a los datos Y a las listas.
+        // ============================================================
+        function normalizar(s) {
+            return String(s === null || s === undefined ? '' : s)
+                .normalize('NFD').replace(/[̀-ͯ]/g, '')   // quita tildes
+                .replace(/[‐-―−]/g, '-')              // guiones raros -> "-"
+                .replace(/ /g, ' ')                             // espacio no separable
+                .replace(/\s*-\s*/g, ' - ')                          // espacios uniformes alrededor del guion
+                .replace(/\s+/g, ' ')                                // colapsa espacios dobles
+                .trim()
+                .toUpperCase();
+        }
+        const normList = arr => arr.map(normalizar);
+        const efectivosN   = normList(efectivosList);
+        const noEfectivosN = normList(noEfectivosList);
+        const tercerosN    = normList(tercerosList);
+        const noContactoN  = normList(noContactoList);
+        const compromisosN = normList(compromisosList);
+        const yaPagoN      = normList(yaPagoList);
+        const volverN      = normList(['VOLVER A LLAMAR']);
+        const todasLasListasN = [...efectivosN, ...noEfectivosN, ...tercerosN, ...noContactoN];
+
+        // Cierre por tiempo: el asesor no tipificó y dejó pasar la ficha (lo registra el sistema).
+        // Se cuenta SOLO en "Cierre x Tiempo"; no entra en Efectivo / No Efectivo / Terceros / No Contacto.
+        const cierreN = normList(['CIERRE POR TIEMPO']);
+
+        // Tipificaciones que NO se consideran (se eliminan de toda la plataforma):
+        // TIPIFICACION MANUAL (la genera el sistema) y SIN TIPIFICACION.
+        const excluirN = normList(['TIPIFICACION MANUAL', 'SIN TIPIFICACION']);
+        let excluidosHoy = 0;
+
+        // Coincide si es igual a un ítem de la lista o termina en " - ITEM" (varios niveles)
+        function enLista(t, listaN) { return listaN.some(item => t === item || t.endsWith(' - ' + item)); }
+
         function limpiarTipi(tipiStr) {
             if (!tipiStr) return 'SIN TIPIFICACION';
-            let t = String(tipiStr).trim().toUpperCase();
-            if(t.startsWith('TIPIFICACION-')) t = t.replace('TIPIFICACION-', '');
-            else if(t.startsWith('CATEGORIA-')) t = t.replace('CATEGORIA-', '');
-            else if(t.startsWith('SISTEMA-')) t = t.replace('SISTEMA-', '');
-            if(t === 'MENSAJE CON TECERO RELACIONADO') t = 'MENSAJE CON TERCERO RELACIONADO';
+            let t = normalizar(tipiStr);
+            if (t === '') return 'SIN TIPIFICACION';
+            let previo;
+            do { previo = t; t = t.replace(/^(TIPIFICACION|CATEGORIA|SISTEMA)\s*-\s*/, ''); } while (t !== previo);
+            if (t === 'MENSAJE CON TECERO RELACIONADO') t = 'MENSAJE CON TERCERO RELACIONADO';
             return t.trim();
+        }
+
+        function esConocida(t) { return enLista(t, todasLasListasN) || enLista(t, cierreN); }
+
+        // Si 'tipificacion' no coincide con ninguna lista pero 'nivel_2' sí (caso VOLVER A LLAMAR), usa nivel_2.
+        function getTipiKey(row) {
+            let key = limpiarTipi(row['tipificacion']);
+            if (!esConocida(key)) {
+                let n2 = limpiarTipi(row['nivel_2']);
+                if (n2 !== 'SIN TIPIFICACION' && esConocida(n2)) return n2;
+            }
+            return key;
+        }
+
+        function categoria(t) {
+            if (enLista(t, cierreN)) return 'cierre';
+            if (enLista(t, efectivosN)) return 'efectivos';
+            if (enLista(t, noEfectivosN)) return 'noEfectivos';
+            if (enLista(t, tercerosN)) return 'terceros';
+            return 'noContacto';
+        }
+
+        function filtrarGestiones(data) {
+            let datos = data.filter(row => !enLista(limpiarTipi(row['tipificacion']), excluirN));
+            return { datos: datos, excluidos: data.length - datos.length };
+        }
+
+        function mostrarNoReconocidas(mapa) {
+            const panel = document.getElementById('alerta-no-reconocidas');
+            const lista = document.getElementById('no-reconocidas-lista');
+            const entradas = Object.entries(mapa).sort((a,b) => b[1] - a[1]);
+            if(entradas.length === 0) { panel.classList.add('hidden'); lista.innerHTML = ''; return; }
+            document.getElementById('no-reconocidas-total').innerText = entradas.reduce((acc, e) => acc + e[1], 0).toLocaleString();
+            lista.innerHTML = entradas.map(([tipi, cant]) => `<li class="flex justify-between bg-white border border-yellow-200 rounded px-2 py-1"><span class="font-semibold">${tipi}</span><span class="font-black ml-2">${cant}</span></li>`).join('');
+            panel.classList.remove('hidden');
+            console.warn('TIPIFICACIONES NO RECONOCIDAS:', Object.fromEntries(entradas));
         }
 
         function cambiarTab(tabId) {
@@ -367,66 +524,47 @@
             event.currentTarget.classList.add('active');
         }
 
-        const inputBuscador = document.getElementById('buscador-asesores');
-        const sugerenciasUI = document.getElementById('sugerencias-asesores');
-
+        const inputBuscador = document.getElementById('buscador-asesores'); const sugerenciasUI = document.getElementById('sugerencias-asesores');
         inputBuscador.addEventListener('input', function(e) {
-            let val = String(e.target.value).toLowerCase().trim();
-            sugerenciasUI.innerHTML = '';
+            let val = String(e.target.value).toLowerCase().trim(); sugerenciasUI.innerHTML = '';
             if(val.length < 1 || datosHoyGlobal.length === 0) { sugerenciasUI.classList.add('hidden'); return; }
             let coincidencias = datosHoyGlobal.filter(ag => String(ag.nombre).toLowerCase().includes(val) && !asesoresSeleccionados.includes(ag.nombre));
             if(coincidencias.length > 0) {
                 sugerenciasUI.classList.remove('hidden');
                 coincidencias.forEach(m => {
-                    let li = document.createElement('li');
-                    li.className = "px-4 py-2 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 font-medium text-gray-700";
-                    li.innerHTML = m.nombre;
-                    li.onclick = () => { agregarAsesorFiltro(m.nombre); };
-                    sugerenciasUI.appendChild(li);
+                    let li = document.createElement('li'); li.className = "px-4 py-2 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 font-medium text-gray-700";
+                    li.innerHTML = m.nombre; li.onclick = () => { agregarAsesorFiltro(m.nombre); }; sugerenciasUI.appendChild(li);
                 });
             } else { sugerenciasUI.classList.add('hidden'); }
         });
-
         document.addEventListener('click', (e) => { if (!inputBuscador.contains(e.target) && !sugerenciasUI.contains(e.target)) sugerenciasUI.classList.add('hidden'); });
 
         function agregarAsesorFiltro(nombre) { asesoresSeleccionados.push(nombre); inputBuscador.value = ''; sugerenciasUI.classList.add('hidden'); actualizarUIFiltros(); }
         function removerAsesorFiltro(nombre) { asesoresSeleccionados = asesoresSeleccionados.filter(n => n !== nombre); actualizarUIFiltros(); }
 
         function actualizarUIFiltros() {
-            let container = document.getElementById('chips-asesores');
-            container.innerHTML = '';
-            if(asesoresSeleccionados.length === 0) {
-                container.innerHTML = '<span class="text-xs text-gray-500 italic py-1">Todos los asesores (Sin filtro aplicado)</span>';
-            } else {
-                asesoresSeleccionados.forEach(nombre => {
-                    let div = document.createElement('div');
-                    div.className = "bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs flex items-center shadow-sm font-bold transition hover:bg-indigo-700";
-                    div.innerHTML = `${nombre} <i class="fas fa-times ml-2 cursor-pointer text-indigo-200 hover:text-white" onclick="removerAsesorFiltro('${nombre}')"></i>`;
-                    container.appendChild(div);
-                });
-            }
-            renderizarTodasLasTablas();
-            procesarHoras(); 
-            renderListaAgendados(); 
+            let container = document.getElementById('chips-asesores'); container.innerHTML = '';
+            if(asesoresSeleccionados.length === 0) { container.innerHTML = '<span class="text-xs text-gray-500 italic py-1">Todos los asesores (Sin filtro)</span>'; } 
+            else { asesoresSeleccionados.forEach(nombre => {
+                    let div = document.createElement('div'); div.className = "bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs flex items-center shadow-sm font-bold transition hover:bg-indigo-700";
+                    div.innerHTML = `${nombre} <i class="fas fa-times ml-2 cursor-pointer text-indigo-200 hover:text-white" onclick="removerAsesorFiltro('${nombre}')"></i>`; container.appendChild(div);
+            }); }
+            renderizarTodasLasTablas(); procesarHoras(); renderListaAgendados(); renderTablaCruce();
+            if(detalleAsesorActual === 'TOTAL' && !document.getElementById('panel-detalle-asesor').classList.contains('hidden')) renderDetalleAsesor();
         }
 
-        function obtenerDatosFiltrados() {
-            if(asesoresSeleccionados.length === 0) return [...datosHoyGlobal];
-            return datosHoyGlobal.filter(ag => asesoresSeleccionados.includes(ag.nombre));
-        }
+        function obtenerDatosFiltrados() { if(asesoresSeleccionados.length === 0) return [...datosHoyGlobal]; return datosHoyGlobal.filter(ag => asesoresSeleccionados.includes(ag.nombre)); }
 
         function extraerHoraExacta(valorOriginal) {
-            if (valorOriginal === null || valorOriginal === undefined || valorOriginal === '') return '--:--:--';
+            if (!valorOriginal) return '--:--:--';
             let strValor = String(valorOriginal).trim();
             if(!isNaN(strValor) && !strValor.includes(':')) {
                 let num = parseFloat(strValor); let totalSegundos = Math.floor(num * 24 * 60 * 60);
                 let h = Math.floor(totalSegundos / 3600); let m = Math.floor((totalSegundos % 3600) / 60); let s = totalSegundos % 60;
                 return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
             }
-            if(strValor.includes(':')) { let partes = strValor.split(' '); return partes.pop(); }
-            return '--:--:--';
+            if(strValor.includes(':')) { let partes = strValor.split(' '); return partes.pop(); } return '--:--:--';
         }
-
         function extraerHora(valorOriginal) { let hExacta = extraerHoraExacta(valorOriginal); if(hExacta === '--:--:--') return '00'; return hExacta.split(':')[0]; }
         function horaASegundos(horaStr) { if(!horaStr || horaStr === '--:--:--') return 0; let p = horaStr.split(':'); return parseInt(p[0])*3600 + parseInt(p[1])*60 + parseInt(p[2]); }
         function segundosAHoras(segundos) {
@@ -434,18 +572,17 @@
             let h = Math.floor(segundos / 3600); let m = Math.floor((segundos % 3600) / 60); let s = Math.floor(segundos % 60);
             return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
         }
-
         function verificarLlamadaPosterior(telefono, horaAgenda, baseData) {
             let gestionesTelefono = baseData.filter(row => String(row['telefono']) === String(telefono));
             for(let i=0; i<gestionesTelefono.length; i++) {
                 let hInicioStr = extraerHoraExacta(gestionesTelefono[i]['hora inicio']);
                 if(hInicioStr > horaAgenda && hInicioStr !== '--:--:--') return true; 
-            }
-            return false; 
+            } return false; 
         }
 
         document.getElementById('fileUpload').addEventListener('change', (e) => leerExcel(e.target.files, 'hoy'), false);
         document.getElementById('fileUploadAyer').addEventListener('change', (e) => leerExcel(e.target.files, 'ayer'), false);
+        document.getElementById('fileUploadAcuerdos').addEventListener('change', (e) => leerExcel(e.target.files, 'acuerdos'), false);
 
         function leerExcel(files, tipo) {
             if(files.length === 0) return;
@@ -458,40 +595,42 @@
                         const data = new Uint8Array(e.target.result);
                         const workbook = XLSX.read(data, {type: 'array', cellDates: true}); 
                         const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                        let jsonData = XLSX.utils.sheet_to_json(sheet, { range: 1, raw: false, dateNF: 'hh:mm:ss' }); 
+                        let jsonData = XLSX.utils.sheet_to_json(sheet, { range: tipo === 'acuerdos' ? 0 : 1, raw: false, dateNF: 'hh:mm:ss' }); 
                         allData = allData.concat(jsonData);
-                    } catch(err) { console.error("Error leyendo", err); alert("Error al leer Excel."); }
+                    } catch(err) { console.error(err); alert("Error leyendo archivo."); }
                     
                     filesProcessed++;
                     if(filesProcessed === files.length) {
-                        if(tipo === 'hoy') { rawDataHoy = allData; procesarDatosHoy(allData); procesarHoras(); document.getElementById('file-status').innerText = `Base actual cargada.`; } 
-                        else { procesarDatosAyer(allData); }
+                        if(tipo === 'hoy') { let filtrado = filtrarGestiones(allData); rawDataHoy = filtrado.datos; excluidosHoy = filtrado.excluidos; procesarDatosHoy(rawDataHoy); procesarHoras(); document.getElementById('file-status').innerText = `Base actual lista.`; } 
+                        else if(tipo === 'ayer') { procesarDatosAyer(filtrarGestiones(allData).datos); }
+                        else if(tipo === 'acuerdos') { procesarAcuerdos(allData); }
                     }
-                };
-                reader.readAsArrayBuffer(files[i]);
+                }; reader.readAsArrayBuffer(files[i]);
             }
         }
 
         function procesarDatosHoy(data) {
             if(!data || data.length === 0) return;
-            document.getElementById('total-registros').innerText = `Registros totales: ${data.length}`;
-            asesoresSeleccionados = []; actualizarUIFiltros();
+            document.getElementById('total-registros').innerText = `Registros totales: ${data.length}` + (excluidosHoy > 0 ? ` (${excluidosHoy} excluidos: sistema/sin tipificar)` : '');
+            cerrarDetalleAsesor(); asesoresSeleccionados = []; actualizarUIFiltros();
             
             let agentesMap = {}; let basesMap = {}; let nivel1Map = { 'TIPIFICACION': 0, 'SISTEMA': 0 };
-            let modalidadMap = {}; let tipisGlobalMap = {}; agendadosGlobal = []; 
+            let modalidadMap = {}; let tipisGlobalMap = {}; agendadosGlobal = []; let noReconocidasMap = {}; 
             let totalGestiones = data.length; let sumTmo = 0, sumAcw = 0, cierresTiempoGlobal = 0;
             let contEfectivos = 0, contNoEfectivos = 0, contNoContacto = 0, contTerceros = 0;
-            let contCompromisos = 0, contYaPago = 0;
+            let contCompromisos = 0, contYaPago = 0, contCierreSistema = 0;
 
             data.forEach(row => {
                 let usuario = row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO';
-                let tipiLimpia = limpiarTipi(row['tipificacion']);
+                let tipiLimpia = getTipiKey(row); let cat = categoria(tipiLimpia);
                 let tipiCompleta = row['tipificacion'] ? String(row['tipificacion']).trim() : 'SIN TIPIFICACION'; 
                 let motivo = row['motivo caida'] ? String(row['motivo caida']).trim().toLowerCase() : 'desconocido';
                 let base = row['base'] ? String(row['base']).trim() : 'DESCONOCIDA';
                 let nivel1 = row['nivel_1'] ? String(row['nivel_1']).trim() : 'DESCONOCIDO';
                 let nivel2 = row['nivel_2'] ? String(row['nivel_2']).trim().toUpperCase() : '';
-                let isCierreTiempo = row['cierre por tiempo'] && String(row['cierre por tiempo']).trim().toLowerCase() === 'si';
+                let isCierreSistema = enLista(tipiLimpia, cierreN);
+                if(!esConocida(tipiLimpia)) noReconocidasMap[tipiCompleta] = (noReconocidasMap[tipiCompleta] || 0) + 1;
+                let isCierreTiempo = isCierreSistema || (row['cierre por tiempo'] && String(row['cierre por tiempo']).trim().toLowerCase() === 'si');
                 let telefono = row['telefono'] ? String(row['telefono']) : 'Sin número';
                 let dni = row['dato'] || row['dni'] || row['documento'] || 'S/DNI';
                 let horaExacta = extraerHoraExacta(row['hora inicio']);
@@ -500,58 +639,44 @@
                 let cola = parseFloat(row['tiempo cola']) || 0;
 
                 sumTmo += tmo; sumAcw += acw;
-                if(isCierreTiempo) cierresTiempoGlobal++;
-                basesMap[base] = (basesMap[base] || 0) + 1;
-                modalidadMap[motivo] = (modalidadMap[motivo] || 0) + 1;
-                tipisGlobalMap[tipiCompleta] = (tipisGlobalMap[tipiCompleta] || 0) + 1; 
-                
-                if(nivel1.includes('TIPIFICACION')) nivel1Map['TIPIFICACION']++;
-                else if(nivel1.includes('SISTEMA')) nivel1Map['SISTEMA']++;
+                if(isCierreTiempo) cierresTiempoGlobal++; if(isCierreSistema) contCierreSistema++;
+                basesMap[base] = (basesMap[base] || 0) + 1; modalidadMap[motivo] = (modalidadMap[motivo] || 0) + 1; tipisGlobalMap[tipiCompleta] = (tipisGlobalMap[tipiCompleta] || 0) + 1; 
+                if(nivel1.includes('TIPIFICACION')) nivel1Map['TIPIFICACION']++; else if(nivel1.includes('SISTEMA')) nivel1Map['SISTEMA']++;
 
                 if(!agentesMap[usuario]) {
                     agentesMap[usuario] = { 
-                        nombre: usuario, gestiones: 0, sumTmo: 0, sumAcw: 0, sumCola: 0,
-                        efectivos: 0, noEfectivos: 0, terceros: 0, noContacto: 0, compromisos: 0, yaPagos: 0,
-                        modPredictivo: 0, modManual: 0, efectivosManual: 0, cierresPorTiempoIndividual: 0,
-                        desgloseEfectivos: {}, desgloseNoEfectivos: {}, desgloseTerceros: {}, desgloseNoContacto: {}, llamadas: []
+                        nombre: usuario, gestiones: 0, sumTmo: 0, sumAcw: 0, sumCola: 0, efectivos: 0, noEfectivos: 0, terceros: 0, noContacto: 0, compromisos: 0, yaPagos: 0,
+                        modPredictivo: 0, modManual: 0, efectivosManual: 0, cierresPorTiempoIndividual: 0, desgloseEfectivos: {}, desgloseNoEfectivos: {}, desgloseTerceros: {}, desgloseNoContacto: {}, llamadas: []
                     };
                 }
 
                 let ag = agentesMap[usuario];
-                ag.gestiones++; ag.sumTmo += tmo; ag.sumAcw += acw; ag.sumCola += cola;
-                if(isCierreTiempo) ag.cierresPorTiempoIndividual++;
+                ag.gestiones++; ag.sumTmo += tmo; ag.sumAcw += acw; ag.sumCola += cola; if(isCierreTiempo) ag.cierresPorTiempoIndividual++;
                 ag.llamadas.push({ startSec: horaASegundos(horaExacta), duration: tmo });
 
-                if(efectivosList.includes(tipiLimpia)) { contEfectivos++; ag.efectivos++; ag.desgloseEfectivos[tipiCompleta] = (ag.desgloseEfectivos[tipiCompleta] || 0) + 1; }
-                else if(noEfectivosList.includes(tipiLimpia)) { contNoEfectivos++; ag.noEfectivos++; ag.desgloseNoEfectivos[tipiCompleta] = (ag.desgloseNoEfectivos[tipiCompleta] || 0) + 1; }
-                else if(tercerosList.includes(tipiLimpia)) { contTerceros++; ag.terceros++; ag.desgloseTerceros[tipiCompleta] = (ag.desgloseTerceros[tipiCompleta] || 0) + 1; }
-                else { contNoContacto++; ag.noContacto++; ag.desgloseNoContacto[tipiCompleta] = (ag.desgloseNoContacto[tipiCompleta] || 0) + 1; }
+                if(cat === 'efectivos') { contEfectivos++; ag.efectivos++; ag.desgloseEfectivos[tipiCompleta] = (ag.desgloseEfectivos[tipiCompleta] || 0) + 1; }
+                else if(cat === 'noEfectivos') { contNoEfectivos++; ag.noEfectivos++; ag.desgloseNoEfectivos[tipiCompleta] = (ag.desgloseNoEfectivos[tipiCompleta] || 0) + 1; }
+                else if(cat === 'terceros') { contTerceros++; ag.terceros++; ag.desgloseTerceros[tipiCompleta] = (ag.desgloseTerceros[tipiCompleta] || 0) + 1; }
+                else if(cat === 'noContacto') { contNoContacto++; ag.noContacto++; ag.desgloseNoContacto[tipiCompleta] = (ag.desgloseNoContacto[tipiCompleta] || 0) + 1; }
 
-                if(compromisosList.includes(tipiLimpia)) { contCompromisos++; ag.compromisos++; }
-                if(yaPagoList.includes(tipiLimpia)) { contYaPago++; ag.yaPagos++; }
-                if(motivo.includes('predictivo')) ag.modPredictivo++;
-                else if(motivo.includes('manual')) { ag.modManual++; if(efectivosList.includes(tipiLimpia)) ag.efectivosManual++; }
-
-                if(nivel2 === 'VOLVER A LLAMAR') agendadosGlobal.push({ asesor: usuario, telefono: telefono, dni: dni, hora: horaExacta });
+                if(enLista(tipiLimpia, compromisosN)) { contCompromisos++; ag.compromisos++; }
+                if(enLista(tipiLimpia, yaPagoN)) { contYaPago++; ag.yaPagos++; }
+                if(motivo.includes('predictivo')) ag.modPredictivo++; else if(motivo.includes('manual')) { ag.modManual++; if(cat === 'efectivos') ag.efectivosManual++; }
+                if(enLista(tipiLimpia, volverN) || enLista(limpiarTipi(row['nivel_2']), volverN)) agendadosGlobal.push({ asesor: usuario, telefono: telefono, dni: dni, hora: horaExacta });
             });
 
-            document.getElementById('kpi-gestiones').innerText = totalGestiones.toLocaleString();
-            document.getElementById('kpi-tmo').innerText = (sumTmo / totalGestiones).toFixed(1) + 's';
-            document.getElementById('kpi-acw').innerText = (sumAcw / totalGestiones).toFixed(1) + 's';
-            document.getElementById('kpi-cierre').innerText = cierresTiempoGlobal.toLocaleString();
-            document.getElementById('kpi-efectivo-pct').innerText = ((contEfectivos / totalGestiones) * 100).toFixed(1) + '%';
-            document.getElementById('kpi-efectivo-cnt').innerText = `${contEfectivos.toLocaleString()} llamadas (Titular)`;
-            document.getElementById('kpi-noefectivo-pct').innerText = ((contNoEfectivos / totalGestiones) * 100).toFixed(1) + '%';
-            document.getElementById('kpi-noefectivo-cnt').innerText = `${contNoEfectivos.toLocaleString()} llamadas (Cortan/Reclamo)`;
-            document.getElementById('kpi-nocontacto-pct').innerText = (((contNoContacto + contTerceros) / totalGestiones) * 100).toFixed(1) + '%';
-            document.getElementById('kpi-nocontacto-cnt').innerText = `${(contNoContacto + contTerceros).toLocaleString()} llamadas (Buzón/Terceros)`;
-            document.getElementById('kpi-compromisos').innerText = contCompromisos;
-            document.getElementById('kpi-yapago').innerText = contYaPago;
+            mostrarNoReconocidas(noReconocidasMap);
+            const totalClasif = Math.max(totalGestiones - contCierreSistema, 1); // base de los %: sin los cierres por tiempo
+            document.getElementById('kpi-gestiones').innerText = totalGestiones.toLocaleString(); document.getElementById('kpi-tmo').innerText = (sumTmo / totalGestiones).toFixed(1) + 's';
+            document.getElementById('kpi-acw').innerText = (sumAcw / totalGestiones).toFixed(1) + 's'; document.getElementById('kpi-cierre').innerText = cierresTiempoGlobal.toLocaleString();
+            document.getElementById('kpi-efectivo-pct').innerText = ((contEfectivos / totalClasif) * 100).toFixed(1) + '%'; document.getElementById('kpi-efectivo-cnt').innerText = `${contEfectivos.toLocaleString()} llamadas (Titular)`;
+            document.getElementById('kpi-noefectivo-pct').innerText = ((contNoEfectivos / totalClasif) * 100).toFixed(1) + '%'; document.getElementById('kpi-noefectivo-cnt').innerText = `${contNoEfectivos.toLocaleString()} llamadas (Cortan/Reclamo)`;
+            document.getElementById('kpi-nocontacto-pct').innerText = (((contNoContacto + contTerceros) / totalClasif) * 100).toFixed(1) + '%'; document.getElementById('kpi-nocontacto-cnt').innerText = `${(contNoContacto + contTerceros).toLocaleString()} llamadas (Buzón/Terceros)`;
+            document.getElementById('kpi-compromisos').innerText = contCompromisos; document.getElementById('kpi-yapago').innerText = contYaPago;
 
             datosHoyGlobal = Object.values(agentesMap).map(a => {
                 let tasaConversion = a.gestiones > 0 ? ((a.compromisos + a.yaPagos) / a.gestiones) * 100 : 0;
-                a.llamadas.sort((x,y) => x.startSec - y.startSec);
-                let waitTotal = 0; let validGaps = 0;
+                a.llamadas.sort((x,y) => x.startSec - y.startSec); let waitTotal = 0; let validGaps = 0;
                 for(let i=0; i < a.llamadas.length - 1; i++) {
                     let gap = a.llamadas[i+1].startSec - (a.llamadas[i].startSec + a.llamadas[i].duration);
                     if(gap > 0 && gap < 28800) { waitTotal += gap; validGaps++; }
@@ -563,16 +688,11 @@
             let topAgent = null; let maxScore = -1;
             datosHoyGlobal.forEach(ag => {
                 let score = ag.compromisos + ag.yaPagos;
-                if(score > maxScore) { maxScore = score; topAgent = ag; }
-                else if(score === maxScore && score > 0) { if(ag.efectivos > topAgent.efectivos) { topAgent = ag; } }
+                if(score > maxScore) { maxScore = score; topAgent = ag; } else if(score === maxScore && score > 0) { if(ag.efectivos > topAgent.efectivos) { topAgent = ag; } }
             });
             if(topAgent && maxScore > 0) {
-                document.getElementById('mvp-nombre').innerText = topAgent.nombre;
-                document.getElementById('mvp-logros').innerHTML = `Logró <strong>${topAgent.compromisos} Compromisos</strong> y <strong>${topAgent.yaPagos} Pagos</strong>`;
-            } else {
-                document.getElementById('mvp-nombre').innerText = "Aún sin pagos/promesas";
-                document.getElementById('mvp-logros').innerText = "Motiva al equipo a cerrar acuerdos.";
-            }
+                document.getElementById('mvp-nombre').innerText = topAgent.nombre; document.getElementById('mvp-logros').innerHTML = `Logró <strong>${topAgent.compromisos} Compromisos</strong> y <strong>${topAgent.yaPagos} Pagos</strong>`;
+            } else { document.getElementById('mvp-nombre').innerText = "Aún sin pagos/promesas"; document.getElementById('mvp-logros').innerText = "Motiva al equipo a cerrar acuerdos."; }
 
             const badge = document.getElementById('badge-agendados'); badge.innerText = agendadosGlobal.length;
             if(agendadosGlobal.length > 0) badge.classList.remove('hidden'); else badge.classList.add('hidden');
@@ -582,21 +702,39 @@
         }
 
         function abrirModalDesglose(asesor, categoria) {
-            let agente = datosHoyGlobal.find(a => a.nombre === asesor); if(!agente) return;
             contextoModal.asesor = asesor; contextoModal.categoria = categoria;
             let objDesglose = {}; let titulo = ""; let colorClase = "";
-            if(categoria === 'efectivos') { objDesglose = agente.desgloseEfectivos; titulo = "CONTACTO EFECTIVO"; colorClase = "bg-emerald-600"; }
-            if(categoria === 'noEfectivos') { objDesglose = agente.desgloseNoEfectivos; titulo = "NO EFECTIVO"; colorClase = "bg-orange-600"; }
-            if(categoria === 'terceros') { objDesglose = agente.desgloseTerceros; titulo = "TERCEROS"; colorClase = "bg-amber-500"; }
-            if(categoria === 'noContacto') { objDesglose = agente.desgloseNoContacto; titulo = "NO CONTACTO"; colorClase = "bg-rose-600"; }
-            document.getElementById('modal-header').className = `px-6 py-4 border-b flex justify-between items-center text-white rounded-t-xl ${colorClase}`;
-            document.getElementById('modal-title').innerText = `Desglose: ${titulo}`; document.getElementById('modal-asesor').innerText = asesor;
+
+            if (asesor === 'TOTAL') {
+                let datos = obtenerDatosFiltrados();
+                datos.forEach(ag => {
+                    let obj = {};
+                    if(categoria === 'efectivos') { obj = ag.desgloseEfectivos; titulo = "CONTACTO EFECTIVO (TOTAL)"; colorClase = "bg-emerald-600"; }
+                    if(categoria === 'noEfectivos') { obj = ag.desgloseNoEfectivos; titulo = "NO EFECTIVO (TOTAL)"; colorClase = "bg-orange-600"; }
+                    if(categoria === 'terceros') { obj = ag.desgloseTerceros; titulo = "TERCEROS (TOTAL)"; colorClase = "bg-amber-500"; }
+                    if(categoria === 'noContacto') { obj = ag.desgloseNoContacto; titulo = "NO CONTACTO (TOTAL)"; colorClase = "bg-rose-600"; }
+                    for(let k in obj) { objDesglose[k] = (objDesglose[k] || 0) + obj[k]; }
+                });
+                document.getElementById('modal-header').className = `px-6 py-4 border-b flex justify-between items-center text-white rounded-t-xl ${colorClase}`;
+                document.getElementById('modal-title').innerText = `Desglose: ${titulo}`;
+                document.getElementById('modal-asesor').innerText = "TODOS LOS ASESORES (FILTRADOS)";
+            } else {
+                let agente = datosHoyGlobal.find(a => a.nombre === asesor); if(!agente) return;
+                if(categoria === 'efectivos') { objDesglose = agente.desgloseEfectivos; titulo = "CONTACTO EFECTIVO"; colorClase = "bg-emerald-600"; }
+                if(categoria === 'noEfectivos') { objDesglose = agente.desgloseNoEfectivos; titulo = "NO EFECTIVO"; colorClase = "bg-orange-600"; }
+                if(categoria === 'terceros') { objDesglose = agente.desgloseTerceros; titulo = "TERCEROS"; colorClase = "bg-amber-500"; }
+                if(categoria === 'noContacto') { objDesglose = agente.desgloseNoContacto; titulo = "NO CONTACTO"; colorClase = "bg-rose-600"; }
+                document.getElementById('modal-header').className = `px-6 py-4 border-b flex justify-between items-center text-white rounded-t-xl ${colorClase}`;
+                document.getElementById('modal-title').innerText = `Desglose: ${titulo}`; document.getElementById('modal-asesor').innerText = asesor;
+            }
+
             let ul = document.getElementById('modal-list'); ul.innerHTML = '';
             let entradas = Object.entries(objDesglose).sort((a,b) => b[1] - a[1]); 
             if(entradas.length === 0) { ul.innerHTML = '<li class="py-4 text-center text-gray-500 italic">No hay tipificaciones en esta categoría.</li>'; } 
             else { entradas.forEach(([tipi, cant]) => { ul.innerHTML += `<li class="py-3 flex justify-between items-center hover:bg-gray-50 transition px-2 rounded"><span class="text-xs font-bold text-gray-700">${tipi}</span><span class="font-black text-sm text-gray-900 bg-gray-100 px-3 py-1 rounded-full shadow-inner border border-gray-200">${cant}</span></li>`; }); }
             const modal = document.getElementById('modal-overlay'); modal.classList.remove('hidden'); setTimeout(() => { modal.style.opacity = '1'; }, 10);
         }
+
         function cerrarModal() { const modal = document.getElementById('modal-overlay'); modal.style.opacity = '0'; setTimeout(() => { modal.classList.add('hidden'); }, 300); }
         document.getElementById('modal-overlay').addEventListener('click', function(e) { if (e.target === this) cerrarModal(); });
 
@@ -606,14 +744,11 @@
                 let rUsuario = row['usuario'] ? String(row['usuario']).trim() : '';
                 let rTipiLimpia = limpiarTipi(row['tipificacion']);
                 let rTipiOriginal = row['tipificacion'] ? String(row['tipificacion']).trim() : '';
-                if (rUsuario !== contextoModal.asesor) return false;
-                if (contextoModal.categoria === 'efectivos') return efectivosList.includes(rTipiLimpia);
-                if (contextoModal.categoria === 'noEfectivos') return noEfectivosList.includes(rTipiLimpia);
-                if (contextoModal.categoria === 'terceros') return tercerosList.includes(rTipiLimpia);
-                if (contextoModal.categoria === 'noContacto') {
-                    if (!efectivosList.includes(rTipiLimpia) && !noEfectivosList.includes(rTipiLimpia) && !tercerosList.includes(rTipiLimpia)) return true;
-                    return false;
-                } return false;
+                
+                if (contextoModal.asesor !== 'TOTAL' && rUsuario !== contextoModal.asesor) return false;
+                if (contextoModal.asesor === 'TOTAL' && asesoresSeleccionados.length > 0 && !asesoresSeleccionados.includes(rUsuario)) return false;
+
+                return categoria(getTipiKey(row)) === contextoModal.categoria;
             });
             if(dataFiltrada.length === 0) { alert("No hay detalles que descargar."); return; }
             let exportData = dataFiltrada.map((row, index) => {
@@ -622,6 +757,33 @@
             const ws = XLSX.utils.json_to_sheet(exportData); ws['!cols'] = [ {wch:5}, {wch:30}, {wch:15}, {wch:40}, {wch:35}, {wch:15}, {wch:15}, {wch:12}, {wch:10} ];
             const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Detalle Clientes"); XLSX.writeFile(wb, `Detalle_${contextoModal.categoria}_${contextoModal.asesor.split(' ')[0]}.xlsx`);
         });
+
+        function procesarAcuerdos(data) {
+            if(!rawDataHoy || rawDataHoy.length === 0) { alert("¡Primero debes subir la Base Hoy (Actual) para poder realizar el cruce!"); return; }
+            datosAcuerdosGlobal = data;
+            let dnisHoy = new Set();
+            rawDataHoy.forEach(row => { let dni = row['dato'] || row['dni'] || row['documento'] || ''; if(dni) dnisHoy.add(String(dni).trim()); });
+            let cruceExitoso = []; let montoTotal = 0;
+            datosAcuerdosGlobal.forEach(acuerdo => {
+                let dniAcuerdo = acuerdo['Doc. Cliente'] ? String(acuerdo['Doc. Cliente']).trim() : '';
+                if(dnisHoy.has(dniAcuerdo)) {
+                    cruceExitoso.push(acuerdo);
+                    let montoStr = String(acuerdo['Monto Cuota Mes'] || '0').replace('S/','').replace(',','').trim();
+                    let montoNum = parseFloat(montoStr); if(!isNaN(montoNum)) montoTotal += montoNum;
+                }
+            });
+            document.getElementById('kpi-cruce-total').innerText = cruceExitoso.length;
+            document.getElementById('kpi-cruce-monto').innerText = `S/ ${montoTotal.toLocaleString('es-PE', {minimumFractionDigits: 2})}`;
+            renderTablaCruce(); alert("¡Cruce de Acuerdos Finalizado! Revisa la Pestaña 7."); cambiarTab('tab-cruce');
+        }
+
+        function descargarCruceExcel() {
+            if(!datosAcuerdosGlobal || datosAcuerdosGlobal.length === 0) { alert("Sube primero el excel de acuerdos."); return; }
+            let dnisHoy = new Set(); rawDataHoy.forEach(row => { let dni = row['dato'] || row['dni'] || row['documento'] || ''; if(dni) dnisHoy.add(String(dni).trim()); });
+            let cruceExitoso = datosAcuerdosGlobal.filter(c => dnisHoy.has(String(c['Doc. Cliente']).trim()));
+            if(cruceExitoso.length === 0) { alert("No hay datos cruzados para exportar."); return; }
+            const ws = XLSX.utils.json_to_sheet(cruceExitoso); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Auditoria_Acuerdos"); XLSX.writeFile(wb, `Cruce_Acuerdos_Auditoria.xlsx`);
+        }
 
         function procesarHoras() {
             if(rawDataHoy.length === 0) return;
@@ -634,7 +796,7 @@
                 if(!horasAgenteMap[asesor]) horasAgenteMap[asesor] = {};
                 if(!horasAgenteMap[asesor][horaHH]) horasAgenteMap[asesor][horaHH] = { total: 0, efectivos: 0, noEfectivos: 0, terceros: 0, noContacto: 0 };
                 horasAgenteMap[asesor][horaHH].total++;
-                if(efectivosList.includes(tipi)) horasAgenteMap[asesor][horaHH].efectivos++; else if(tercerosList.includes(tipi)) horasAgenteMap[asesor][horaHH].terceros++; else if(noEfectivosList.includes(tipi)) horasAgenteMap[asesor][horaHH].noEfectivos++; else horasAgenteMap[asesor][horaHH].noContacto++; 
+                { let catH = categoria(getTipiKey(row)); if(catH !== 'cierre') horasAgenteMap[asesor][horaHH][catH]++; } 
                 if(!totalesGeneralesPorHora[horaHH]) totalesGeneralesPorHora[horaHH] = 0; totalesGeneralesPorHora[horaHH]++;
             });
             let sortedHoras = Array.from(setHorasTotales).sort();
@@ -653,7 +815,8 @@
                     if(d) { tbodyHTML += `<td class="py-2 px-2 border-r border-gray-100 align-top"><div class="flex flex-col gap-1 w-full bg-white p-1.5 rounded shadow-sm border border-gray-200"><div class="flex justify-between items-center bg-slate-100 px-1 rounded"><span class="font-bold text-gray-500 uppercase text-[9px]">Total</span><span class="font-black text-sm text-indigo-700">${d.total}</span></div><div class="flex justify-between text-emerald-700"><span>Efectivos</span><span class="font-bold">${d.efectivos}</span></div><div class="flex justify-between text-amber-600"><span>Terceros</span><span class="font-bold">${d.terceros}</span></div><div class="flex justify-between text-orange-600"><span>No Efect.</span><span class="font-bold">${d.noEfectivos}</span></div><div class="flex justify-between text-rose-600"><span>No Cont.</span><span class="font-bold">${d.noContacto}</span></div></div></td>`; } 
                     else { tbodyHTML += `<td class="py-2 px-2 border-r border-gray-100 align-middle text-center"><span class="text-gray-300 italic text-xs">-</span></td>`; }
                 }); tbodyHTML += `</tr>`;
-            }); tbodyHTML += `</tbody>`; theadPivote.innerHTML = theadHTML + tbodyHTML;
+            }); tbodyHTML += `</tbody>`;
+            theadPivote.innerHTML = theadHTML + tbodyHTML;
         }
 
         function procesarDatosAyer(data) {
@@ -686,7 +849,7 @@
             renderizarTodasLasTablas();
         }
 
-        function renderizarTodasLasTablas() { renderTablaOperativa(); renderTablaEfectividad(); renderTablaModalidad(); renderTablaVS(); renderTablaEspera(); }
+        function renderizarTodasLasTablas() { renderTablaOperativa(); renderTablaEfectividad(); renderTablaModalidad(); renderTablaVS(); renderTablaEspera(); renderTablaCruce(); }
 
         function renderTablaOperativa() {
             const tbody = document.getElementById('tabla-todos-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
@@ -702,14 +865,38 @@
         function renderTablaEfectividad() {
             const tbody = document.getElementById('tabla-efectividad-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
             if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            
+            let tGest = 0, tEfec = 0, tNoEf = 0, tTerc = 0, tNoCo = 0, tComp = 0, tPago = 0;
+
             datos.forEach(ag => {
+                tGest += ag.gestiones; tEfec += ag.efectivos; tNoEf += ag.noEfectivos; tTerc += ag.terceros; tNoCo += ag.noContacto; tComp += ag.compromisos; tPago += ag.yaPagos;
+                
                 let convHTML = ag.conversion > 0 ? `<span class="text-purple-700 font-black">${ag.conversion}%</span>` : `<span class="text-gray-400">0%</span>`;
                 let cellEf = ag.efectivos > 0 ? `<div class="font-bold text-emerald-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'efectivos')">${ag.efectivos}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
                 let cellNoEf = ag.noEfectivos > 0 ? `<div class="font-bold text-orange-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'noEfectivos')">${ag.noEfectivos}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
                 let cellTer = ag.terceros > 0 ? `<div class="font-bold text-amber-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'terceros')">${ag.terceros}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
                 let cellNoCo = ag.noContacto > 0 ? `<div class="font-bold text-rose-600 drilldown-cell" onclick="abrirModalDesglose('${ag.nombre}', 'noContacto')">${ag.noContacto}</div>` : `<span class="text-gray-400 font-semibold">0</span>`;
-                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold">${ag.gestiones}</td><td class="py-3 px-4 text-center bg-emerald-50/20">${cellEf}</td><td class="py-3 px-4 text-center bg-orange-50/20">${cellNoEf}</td><td class="py-3 px-4 text-center bg-amber-50/20">${cellTer}</td><td class="py-3 px-4 text-center bg-rose-50/20">${cellNoCo}</td><td class="py-3 px-4 text-center font-bold text-indigo-600">${ag.compromisos}</td><td class="py-3 px-4 text-center font-bold text-emerald-600">${ag.yaPagos}</td><td class="py-3 px-4 text-center bg-purple-50/20">${convHTML}</td></tr>`;
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b class="cursor-pointer text-indigo-700 hover:underline" title="Ver clientes de este asesor" data-asesor="${String(ag.nombre).replace(/"/g, '&quot;')}" onclick="abrirDetalleAsesor(this.dataset.asesor)">${ag.nombre} <i class="fas fa-chevron-down text-[9px] ml-1"></i></b></td><td class="py-3 px-4 text-center font-bold">${ag.gestiones}</td><td class="py-3 px-4 text-center bg-emerald-50/20">${cellEf}</td><td class="py-3 px-4 text-center bg-orange-50/20">${cellNoEf}</td><td class="py-3 px-4 text-center bg-amber-50/20">${cellTer}</td><td class="py-3 px-4 text-center bg-rose-50/20">${cellNoCo}</td><td class="py-3 px-4 text-center font-bold text-indigo-600">${ag.compromisos}</td><td class="py-3 px-4 text-center font-bold text-emerald-600">${ag.yaPagos}</td><td class="py-3 px-4 text-center bg-purple-50/20">${convHTML}</td></tr>`;
             });
+            
+            let tConv = tGest > 0 ? (((tComp + tPago) / tGest) * 100).toFixed(2) : 0;
+            let cEf = tEfec > 0 ? `<div class="font-black text-emerald-700 drilldown-cell" onclick="abrirModalDesglose('TOTAL', 'efectivos')">${tEfec}</div>` : `0`;
+            let cNoEf = tNoEf > 0 ? `<div class="font-black text-orange-700 drilldown-cell" onclick="abrirModalDesglose('TOTAL', 'noEfectivos')">${tNoEf}</div>` : `0`;
+            let cTer = tTerc > 0 ? `<div class="font-black text-amber-700 drilldown-cell" onclick="abrirModalDesglose('TOTAL', 'terceros')">${tTerc}</div>` : `0`;
+            let cNoCo = tNoCo > 0 ? `<div class="font-black text-rose-700 drilldown-cell" onclick="abrirModalDesglose('TOTAL', 'noContacto')">${tNoCo}</div>` : `0`;
+
+            tbody.innerHTML += `
+                <tr class="bg-slate-200 border-t-2 border-slate-300">
+                    <td class="py-3 px-4 font-black text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col bg-slate-200 cursor-pointer hover:underline" title="Ver todos los clientes" onclick="abrirDetalleAsesor('TOTAL')">TOTAL GENERAL <i class="fas fa-chevron-down text-[9px] ml-1"></i></td>
+                    <td class="py-3 px-4 text-center font-black">${tGest}</td>
+                    <td class="py-3 px-4 text-center bg-emerald-100/50">${cEf}</td>
+                    <td class="py-3 px-4 text-center bg-orange-100/50">${cNoEf}</td>
+                    <td class="py-3 px-4 text-center bg-amber-100/50">${cTer}</td>
+                    <td class="py-3 px-4 text-center bg-rose-100/50">${cNoCo}</td>
+                    <td class="py-3 px-4 text-center font-black text-indigo-700">${tComp}</td>
+                    <td class="py-3 px-4 text-center font-black text-emerald-700">${tPago}</td>
+                    <td class="py-3 px-4 text-center font-black text-purple-700 bg-purple-100/50">${tConv}%</td>
+                </tr>`;
         }
 
         function renderTablaModalidad() {
@@ -751,6 +938,133 @@
                 let statusHTML = fueLlamado ? `<span class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2 py-0.5 rounded text-[9px] font-bold shadow-sm ml-2 uppercase"><i class="fas fa-check"></i> Llamado</span>` : `<span class="bg-rose-100 text-rose-700 border border-rose-300 px-2 py-0.5 rounded text-[9px] font-bold shadow-sm ml-2 uppercase"><i class="fas fa-exclamation-triangle"></i> Pendiente</span>`;
                 lista.innerHTML += `<div class="bg-white border-l-4 border-amber-400 p-3 mb-2 shadow-sm rounded-r flex justify-between items-center hover:bg-amber-50 transition"><div><div class="flex items-center"><p class="font-bold text-amber-900 text-sm tracking-widest">${agenda.telefono}</p>${statusHTML}</div><p class="text-[11px] text-gray-600 font-medium mt-0.5"><i class="fas fa-id-card mr-1 text-gray-400"></i> ${agenda.dni}</p><p class="text-[10px] text-gray-500 uppercase mt-1 truncate max-w-[200px]" title="${agenda.asesor}"><i class="fas fa-user-circle mr-1"></i> ${agenda.asesor}</p></div><div class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-xs font-bold border border-amber-200"><i class="fas fa-clock mr-1"></i> ${agenda.hora}</div></div>`;
             });
+        }
+
+        // --- PESTAÑA 7: RENDERIZADO DEL CRUCE ---
+        function renderTablaCruce() {
+            const tbody = document.getElementById('tabla-cruce-acuerdos');
+            if(!datosAcuerdosGlobal || datosAcuerdosGlobal.length === 0) return; 
+            
+            tbody.innerHTML = '';
+            let dnisHoy = new Set();
+            rawDataHoy.forEach(row => { let dni = row['dato'] || row['dni'] || row['documento'] || ''; if(dni) dnisHoy.add(String(dni).trim()); });
+            let cruceExitoso = datosAcuerdosGlobal.filter(c => dnisHoy.has(String(c['Doc. Cliente']).trim()));
+            if(cruceExitoso.length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500 font-bold">No hubo cruces coincidentes entre los acuerdos y los DNI de la base actual.</td></tr>`; } 
+            else {
+                cruceExitoso.sort((a,b) => String(a['Asesor']||'').localeCompare(String(b['Asesor']||'')));
+                cruceExitoso.forEach(c => {
+                    let asesor = c['Asesor'] || 'NO REGISTRA'; let cliente = c['Cliente'] || 'SIN NOMBRE'; let doc = c['Doc. Cliente'] || '';
+                    let monto = c['Monto Cuota Mes'] || 'S/ 0.00'; let fecha = c['Fecha Acuerdo'] || '';
+                    let estado1 = c['Acuerdo'] || ''; let estado2 = c['Estado Backoffice'] || '';
+                    if(asesoresSeleccionados.length > 0 && !asesoresSeleccionados.includes(asesor)) return;
+                    let e1Color = String(estado1).toUpperCase().includes('APROBADO') ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-amber-100 text-amber-700 border border-amber-300';
+                    let e2Color = String(estado2).toUpperCase().includes('APROBADO') ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-gray-100 text-gray-700 border border-gray-300';
+                    tbody.innerHTML += `<tr class="hover:bg-emerald-50/30 transition border-b border-gray-100"><td class="py-3 px-4 font-bold text-gray-800 text-[10px] sticky-col bg-white">${asesor}</td><td class="py-3 px-4 text-[10px] font-semibold text-gray-600">${cliente}</td><td class="py-3 px-4 text-center font-black text-gray-900">${doc}</td><td class="py-3 px-4 text-center font-bold text-emerald-600">${monto}</td><td class="py-3 px-4 text-center text-xs text-gray-500"><i class="fas fa-calendar-alt mr-1"></i>${fecha}</td><td class="py-3 px-4 text-center"><span class="px-2 py-1 rounded text-[10px] font-bold ${e1Color}">${estado1}</span></td><td class="py-3 px-4 text-center"><span class="px-2 py-1 rounded text-[10px] font-bold ${e2Color}">${estado2}</span></td></tr>`;
+                });
+            }
+        }
+
+        // ===== DETALLE DE CLIENTES POR ASESOR =====
+        let detalleAsesorActual = '';
+        const MAX_FILAS_DETALLE = 2000;
+        const etiquetasCat = {
+            efectivos:   ['Efectivo',        'bg-emerald-100 text-emerald-700 border border-emerald-300'],
+            noEfectivos: ['No Efectivo',     'bg-orange-100 text-orange-700 border border-orange-300'],
+            terceros:    ['Tercero',         'bg-amber-100 text-amber-700 border border-amber-300'],
+            noContacto:  ['No Contacto',     'bg-rose-100 text-rose-700 border border-rose-300'],
+            cierre:      ['Cierre x tiempo', 'bg-gray-100 text-gray-700 border border-gray-300']
+        };
+
+        function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+        function primerValor(row, claves) {
+            for (let i = 0; i < claves.length; i++) {
+                let v = row[claves[i]];
+                if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+            }
+            return '';
+        }
+
+        function datosClienteFila(row) {
+            return {
+                asesor: row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO',
+                tipificacion: row['tipificacion'] ? String(row['tipificacion']).trim() : '',
+                cat: categoria(getTipiKey(row)),
+                nombre: primerValor(row, ['nombre_cliente', 'nombre cliente', 'nombre', 'cliente', 'nombres', 'titular', 'nombre_titular']),
+                dni: primerValor(row, ['dato', 'dni', 'documento']),
+                telefono: primerValor(row, ['telefono']),
+                fecha: primerValor(row, ['fecha']),
+                hora: extraerHoraExacta(row['hora inicio'])
+            };
+        }
+
+        function obtenerFilasDetalle() {
+            let filas = rawDataHoy.filter(row => {
+                let u = row['usuario'] ? String(row['usuario']).trim() : 'DESCONOCIDO';
+                if (detalleAsesorActual === 'TOTAL') return asesoresSeleccionados.length === 0 || asesoresSeleccionados.includes(u);
+                return u === detalleAsesorActual;
+            }).map(datosClienteFila);
+            let filtro = document.getElementById('detalle-filtro-cat').value;
+            if (filtro !== 'todas') filas = filas.filter(f => f.cat === filtro);
+            filas.sort((a, b) => a.hora.localeCompare(b.hora));
+            return filas;
+        }
+
+        function abrirDetalleAsesor(asesor) {
+            detalleAsesorActual = asesor;
+            document.getElementById('detalle-filtro-cat').value = 'todas';
+            renderDetalleAsesor();
+            const panel = document.getElementById('panel-detalle-asesor');
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function cerrarDetalleAsesor() {
+            detalleAsesorActual = '';
+            document.getElementById('panel-detalle-asesor').classList.add('hidden');
+        }
+
+        function renderDetalleAsesor() {
+            const esTotal = detalleAsesorActual === 'TOTAL';
+            const filas = obtenerFilasDetalle();
+            document.getElementById('detalle-asesor-nombre').innerText = esTotal ? 'TODOS LOS ASESORES' + (asesoresSeleccionados.length > 0 ? ' (FILTRADOS)' : '') : detalleAsesorActual;
+            let resumen = `${filas.length.toLocaleString()} gestiones`;
+            if (filas.length > MAX_FILAS_DETALLE) resumen += ` · mostrando las primeras ${MAX_FILAS_DETALLE.toLocaleString()} (usa Descargar para ver todas)`;
+            document.getElementById('detalle-asesor-resumen').innerText = resumen;
+
+            const th = (t, extra) => `<th class="py-3 px-4 font-bold bg-slate-100 border-b border-slate-200 ${extra || ''}">${t}</th>`;
+            document.getElementById('detalle-asesor-thead').innerHTML = `<tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">`
+                + th('N°', 'text-center') + (esTotal ? th('Asesor', 'min-w-[200px]') : '') + th('Tipificación', 'min-w-[260px]') + th('Categoría', 'text-center')
+                + th('Cliente', 'min-w-[220px]') + th('DNI', 'text-center') + th('Celular', 'text-center') + th('Hora', 'text-center') + `</tr>`;
+
+            const tbody = document.getElementById('detalle-asesor-tbody');
+            if (filas.length === 0) { tbody.innerHTML = `<tr><td colspan="${esTotal ? 8 : 7}" class="text-center py-6 text-gray-500 italic">No hay gestiones para mostrar.</td></tr>`; return; }
+            tbody.innerHTML = filas.slice(0, MAX_FILAS_DETALLE).map((f, i) => {
+                const et = etiquetasCat[f.cat] || etiquetasCat.noContacto;
+                return `<tr class="hover:bg-slate-50 border-b border-gray-100">`
+                    + `<td class="py-2 px-4 text-center text-xs text-gray-400">${i + 1}</td>`
+                    + (esTotal ? `<td class="py-2 px-4 text-[11px] font-bold text-gray-700">${esc(f.asesor)}</td>` : '')
+                    + `<td class="py-2 px-4 text-xs font-semibold text-gray-800">${esc(f.tipificacion) || '<span class="text-gray-400 italic">Sin tipificación</span>'}</td>`
+                    + `<td class="py-2 px-4 text-center"><span class="px-2 py-1 rounded text-[10px] font-bold ${et[1]}">${et[0]}</span></td>`
+                    + `<td class="py-2 px-4 text-xs text-gray-700">${esc(f.nombre) || '<span class="text-gray-400 italic">No disponible en base</span>'}</td>`
+                    + `<td class="py-2 px-4 text-center text-xs font-black text-gray-900">${esc(f.dni) || '-'}</td>`
+                    + `<td class="py-2 px-4 text-center text-xs font-semibold text-indigo-700">${esc(f.telefono) || '-'}</td>`
+                    + `<td class="py-2 px-4 text-center text-xs text-gray-500">${esc(f.hora)}</td></tr>`;
+            }).join('');
+        }
+
+        function descargarDetalleAsesor() {
+            const filas = obtenerFilasDetalle();
+            if (filas.length === 0) { alert("No hay detalles que descargar."); return; }
+            const exportData = filas.map((f, i) => ({
+                "N°": i + 1, "Asesor": f.asesor, "Tipificación": f.tipificacion, "Categoría": (etiquetasCat[f.cat] || etiquetasCat.noContacto)[0],
+                "Nombre de Cliente": f.nombre || 'NO DISPONIBLE EN BASE', "DNI": f.dni, "Celular": f.telefono, "Fecha": f.fecha, "Hora": f.hora
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            ws['!cols'] = [{wch:5}, {wch:30}, {wch:45}, {wch:16}, {wch:35}, {wch:14}, {wch:14}, {wch:12}, {wch:10}];
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+            const nombreArchivo = detalleAsesorActual === 'TOTAL' ? 'TODOS' : detalleAsesorActual.split(' ')[0];
+            XLSX.writeFile(wb, `Clientes_${nombreArchivo}.xlsx`);
         }
 
         window.onload = function() { document.getElementById('file-status').innerText = "Sube tus archivos Excel para empezar."; }
