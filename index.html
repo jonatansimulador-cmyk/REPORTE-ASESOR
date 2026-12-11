@@ -210,7 +210,62 @@
                     <p class="text-4xl font-bold text-gray-800 mt-2" id="kpi-nocontacto-pct">0%</p><p class="text-sm text-gray-500 mt-1" id="kpi-nocontacto-cnt">0 llamadas</p>
                 </div>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- RESUMEN COMERCIAL (respeta el filtro de asesores) -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-2">
+                    <h2 class="text-lg font-bold text-gray-800"><i class="fas fa-coins mr-2 text-amber-500"></i> Resumen Comercial: <span id="resumen-alcance" class="text-indigo-600">Todos los asesores</span></h2>
+                    <p class="text-[11px] text-gray-500 md:text-right max-w-md" id="resumen-nota"></p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white border border-gray-200 border-t-4 border-emerald-500 p-5 rounded-xl shadow-sm card-hover">
+                        <div class="flex justify-between items-start">
+                            <p class="font-bold text-gray-500 uppercase text-[11px] leading-tight pr-2">Pagos (Ya pagó / Canceló)</p>
+                            <div class="bg-emerald-50 p-2 rounded-full"><i class="fas fa-file-invoice-dollar text-lg text-emerald-400"></i></div>
+                        </div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Cantidad</p>
+                        <h3 class="text-4xl font-black text-emerald-600" id="res-pagos-cant">0</h3>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Dinero</p>
+                        <h4 class="text-xl font-black text-gray-800" id="res-pagos-monto">S/ 0.00</h4>
+                        <p class="text-[10px] text-gray-500 mt-2" id="res-pagos-det"></p>
+                    </div>
+                    <div class="bg-white border border-gray-200 border-t-4 border-indigo-500 p-5 rounded-xl shadow-sm card-hover">
+                        <div class="flex justify-between items-start">
+                            <p class="font-bold text-gray-500 uppercase text-[11px] leading-tight pr-2">Acuerdos (Promesas de pago)</p>
+                            <div class="bg-indigo-50 p-2 rounded-full"><i class="fas fa-handshake text-lg text-indigo-400"></i></div>
+                        </div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Cantidad</p>
+                        <h3 class="text-4xl font-black text-indigo-600" id="res-acuerdos-cant">0</h3>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Dinero</p>
+                        <h4 class="text-xl font-black text-gray-800" id="res-acuerdos-monto">S/ 0.00</h4>
+                        <p class="text-[10px] text-gray-500 mt-2" id="res-acuerdos-det"></p>
+                    </div>
+                    <div class="bg-white border border-gray-200 border-t-4 border-amber-500 p-5 rounded-xl shadow-sm card-hover">
+                        <div class="flex justify-between items-start">
+                            <p class="font-bold text-gray-500 uppercase text-[11px] leading-tight pr-2">Posibles (Posibilidad de negociación)</p>
+                            <div class="bg-amber-50 p-2 rounded-full"><i class="fas fa-user-clock text-lg text-amber-400"></i></div>
+                        </div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Cantidad</p>
+                        <h3 class="text-4xl font-black text-amber-600" id="res-posibles-cant">0</h3>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Dinero</p>
+                        <h4 class="text-xl font-black text-gray-800" id="res-posibles-monto">S/ 0.00</h4>
+                        <p class="text-[10px] text-gray-500 mt-2" id="res-posibles-det"></p>
+                    </div>
+                    <div class="bg-white border border-gray-200 border-t-4 border-sky-500 p-5 rounded-xl shadow-sm card-hover">
+                        <div class="flex justify-between items-start">
+                            <p class="font-bold text-gray-500 uppercase text-[11px] leading-tight pr-2">Agendados (Volver a llamar)</p>
+                            <div class="bg-sky-50 p-2 rounded-full"><i class="fas fa-calendar-check text-lg text-sky-400"></i></div>
+                        </div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Cantidad</p>
+                        <h3 class="text-4xl font-black text-sky-600" id="res-agendados-cant">0</h3>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mt-3">Dinero</p>
+                        <h4 class="text-xl font-black text-gray-800" id="res-agendados-monto">S/ 0.00</h4>
+                        <p class="text-[10px] text-gray-500 mt-2" id="res-agendados-det"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Oculto a pedido: Compromisos de Pago, Ya Pagó / Canceló y Embudo de Contactabilidad (se mantienen en el código para no romper los cálculos) -->
+            <div style="display:none" class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
                 <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="bg-white border border-gray-200 p-6 rounded-xl shadow-sm flex justify-between items-center card-hover">
                         <div><p class="font-bold text-gray-500 uppercase text-xs">Compromisos de Pago</p><h3 class="text-5xl font-black text-indigo-600 mt-2" id="kpi-compromisos">0</h3></div>
@@ -563,7 +618,14 @@
                 let h = Math.floor(totalSegundos / 3600); let m = Math.floor((totalSegundos % 3600) / 60); let s = totalSegundos % 60;
                 return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
             }
-            if(strValor.includes(':')) { let partes = strValor.split(' '); return partes.pop(); } return '--:--:--';
+            if(strValor.includes(':')) {
+                let m = strValor.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                if(!m) return '--:--:--';
+                let h = parseInt(m[1]); const pm = /PM/i.test(strValor), am = /AM/i.test(strValor);
+                if(pm && h < 12) h += 12; if(am && h === 12) h = 0;
+                return `${String(h).padStart(2,'0')}:${m[2]}:${m[3] || '00'}`;
+            }
+            return '--:--:--';
         }
         function extraerHora(valorOriginal) { let hExacta = extraerHoraExacta(valorOriginal); if(hExacta === '--:--:--') return '00'; return hExacta.split(':')[0]; }
         function horaASegundos(horaStr) { if(!horaStr || horaStr === '--:--:--') return 0; let p = horaStr.split(':'); return parseInt(p[0])*3600 + parseInt(p[1])*60 + parseInt(p[2]); }
@@ -774,7 +836,7 @@
             });
             document.getElementById('kpi-cruce-total').innerText = cruceExitoso.length;
             document.getElementById('kpi-cruce-monto').innerText = `S/ ${montoTotal.toLocaleString('es-PE', {minimumFractionDigits: 2})}`;
-            renderTablaCruce(); alert("¡Cruce de Acuerdos Finalizado! Revisa la Pestaña 7."); cambiarTab('tab-cruce');
+            renderTablaCruce(); renderResumenComercial(); alert("¡Cruce de Acuerdos Finalizado! Revisa la Pestaña 7."); cambiarTab('tab-cruce');
         }
 
         function descargarCruceExcel() {
@@ -799,7 +861,7 @@
                 { let catH = categoria(getTipiKey(row)); if(catH !== 'cierre') horasAgenteMap[asesor][horaHH][catH]++; } 
                 if(!totalesGeneralesPorHora[horaHH]) totalesGeneralesPorHora[horaHH] = 0; totalesGeneralesPorHora[horaHH]++;
             });
-            let sortedHoras = Array.from(setHorasTotales).sort();
+            let sortedHoras = Array.from(setHorasTotales).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
             if(chartHorasInstance) chartHorasInstance.destroy();
             chartHorasInstance = new Chart(document.getElementById('chartHoras'), { type: 'bar', data: { labels: sortedHoras.map(h => `${h}:00`), datasets: [{ label: 'Total Gestiones', data: sortedHoras.map(h => totalesGeneralesPorHora[h] || 0), backgroundColor: '#8b5cf6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
 
@@ -849,7 +911,7 @@
             renderizarTodasLasTablas();
         }
 
-        function renderizarTodasLasTablas() { renderTablaOperativa(); renderTablaEfectividad(); renderTablaModalidad(); renderTablaVS(); renderTablaEspera(); renderTablaCruce(); }
+        function renderizarTodasLasTablas() { renderTablaOperativa(); renderTablaEfectividad(); renderTablaModalidad(); renderTablaVS(); renderTablaEspera(); renderTablaCruce(); renderResumenComercial(); }
 
         function renderTablaOperativa() {
             const tbody = document.getElementById('tabla-todos-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
@@ -962,6 +1024,76 @@
                     tbody.innerHTML += `<tr class="hover:bg-emerald-50/30 transition border-b border-gray-100"><td class="py-3 px-4 font-bold text-gray-800 text-[10px] sticky-col bg-white">${asesor}</td><td class="py-3 px-4 text-[10px] font-semibold text-gray-600">${cliente}</td><td class="py-3 px-4 text-center font-black text-gray-900">${doc}</td><td class="py-3 px-4 text-center font-bold text-emerald-600">${monto}</td><td class="py-3 px-4 text-center text-xs text-gray-500"><i class="fas fa-calendar-alt mr-1"></i>${fecha}</td><td class="py-3 px-4 text-center"><span class="px-2 py-1 rounded text-[10px] font-bold ${e1Color}">${estado1}</span></td><td class="py-3 px-4 text-center"><span class="px-2 py-1 rounded text-[10px] font-bold ${e2Color}">${estado2}</span></td></tr>`;
                 });
             }
+        }
+
+        // ===== RESUMEN COMERCIAL (cantidad y dinero) =====
+        // Pagos = CANCELO | Acuerdos = promesas de pago | Posibles = CLIENTE CON POSIBILIDAD DE NEGOCIACION | Agendados = VOLVER A LLAMAR
+        const posibleN = normList(['CLIENTE CON POSIBILIDAD DE NEGOCIACION']);
+
+        function parseMonto(v) {
+            let n = parseFloat(String(v === undefined || v === null ? '' : v).replace(/S\/|\s/gi, '').replace(/,/g, ''));
+            return isNaN(n) ? 0 : n;
+        }
+        function formatoSoles(n) { return 'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        // Monto por DNI: sale de la base de Acuerdos (columna "Monto Cuota Mes" cruzada con "Doc. Cliente")
+        function construirMapaMontosAcuerdos() {
+            let mapa = {};
+            (datosAcuerdosGlobal || []).forEach(a => {
+                let d = String(a['Doc. Cliente'] || '').trim(); if (!d) return;
+                mapa[d] = (mapa[d] || 0) + parseMonto(a['Monto Cuota Mes']);
+            });
+            return mapa;
+        }
+
+        function renderResumenComercial() {
+            if (!document.getElementById('res-pagos-cant')) return;
+            let filas = asesoresSeleccionados.length > 0
+                ? rawDataHoy.filter(row => asesoresSeleccionados.includes(row['usuario'] ? String(row['usuario']).trim() : ''))
+                : rawDataHoy;
+
+            const mapaAcuerdos = construirMapaMontosAcuerdos();
+            const hayAcuerdos = Object.keys(mapaAcuerdos).length > 0;
+            const montosGestion = {}; let hayMontoEnGestiones = false;
+            const cats = {
+                pagos:     { cant: 0, dnis: new Set() },
+                acuerdos:  { cant: 0, dnis: new Set() },
+                posibles:  { cant: 0, dnis: new Set() },
+                agendados: { cant: 0, dnis: new Set() }
+            };
+
+            filas.forEach(row => {
+                let key = getTipiKey(row);
+                let dni = primerValor(row, ['dato', 'dni', 'documento']);
+                let mg = parseMonto(primerValor(row, ['monto', 'monto promesa', 'monto_promesa', 'importe']));
+                if (dni && mg > 0) { montosGestion[dni] = mg; hayMontoEnGestiones = true; }
+                const sumar = c => { c.cant++; if (dni) c.dnis.add(dni); };
+                if (enLista(key, yaPagoN)) sumar(cats.pagos);
+                if (enLista(key, compromisosN)) sumar(cats.acuerdos);
+                if (enLista(key, posibleN)) sumar(cats.posibles);
+                if (enLista(key, volverN) || enLista(limpiarTipi(row['nivel_2']), volverN)) sumar(cats.agendados);
+            });
+
+            const hayMontos = hayAcuerdos || hayMontoEnGestiones;
+            Object.keys(cats).forEach(k => {
+                const c = cats[k]; let monto = 0, conMonto = 0;
+                c.dnis.forEach(d => {
+                    let m = mapaAcuerdos[d] !== undefined ? mapaAcuerdos[d] : montosGestion[d];
+                    if (m !== undefined && m > 0) { monto += m; conMonto++; }
+                });
+                document.getElementById(`res-${k}-cant`).innerText = c.cant.toLocaleString();
+                document.getElementById(`res-${k}-monto`).innerText = hayMontos ? formatoSoles(monto) : '—';
+                document.getElementById(`res-${k}-det`).innerText = hayMontos
+                    ? `${c.dnis.size.toLocaleString()} clientes · ${conMonto.toLocaleString()} con monto`
+                    : `${c.dnis.size.toLocaleString()} clientes`;
+            });
+
+            document.getElementById('resumen-alcance').innerText = asesoresSeleccionados.length === 0
+                ? 'Todos los asesores'
+                : (asesoresSeleccionados.length === 1 ? asesoresSeleccionados[0] : `${asesoresSeleccionados.length} asesores filtrados`);
+            document.getElementById('resumen-nota').innerText = hayMontos
+                ? 'Cantidad = gestiones. Dinero = monto de cada cliente (DNI) según la base de Acuerdos, sin repetir clientes.'
+                : 'Para ver el dinero, sube la Base de Acuerdos en la pestaña 7 (se cruza por DNI).';
         }
 
         // ===== DETALLE DE CLIENTES POR ASESOR =====
