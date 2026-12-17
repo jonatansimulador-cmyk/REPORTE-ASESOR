@@ -598,6 +598,7 @@
         function removerAsesorFiltro(nombre) { asesoresSeleccionados = asesoresSeleccionados.filter(n => n !== nombre); actualizarUIFiltros(); }
 
         function actualizarUIFiltros() {
+            try { localStorage.setItem('asesoresSeleccionados', JSON.stringify(asesoresSeleccionados)); } catch(e) {}
             let container = document.getElementById('chips-asesores'); container.innerHTML = '';
             if(asesoresSeleccionados.length === 0) { container.innerHTML = '<span class="text-xs text-gray-500 italic py-1">Todos los asesores (Sin filtro)</span>'; } 
             else { asesoresSeleccionados.forEach(nombre => {
@@ -674,7 +675,7 @@
         function procesarDatosHoy(data) {
             if(!data || data.length === 0) return;
             document.getElementById('total-registros').innerText = `Registros totales: ${data.length}` + (excluidosHoy > 0 ? ` (${excluidosHoy} excluidos: sistema/sin tipificar)` : '');
-            cerrarDetalleAsesor(); asesoresSeleccionados = []; actualizarUIFiltros();
+            cerrarDetalleAsesor(); actualizarUIFiltros();
             
             let agentesMap = {}; let basesMap = {}; let nivel1Map = { 'TIPIFICACION': 0, 'SISTEMA': 0 };
             let modalidadMap = {}; let tipisGlobalMap = {}; agendadosGlobal = []; let noReconocidasMap = {}; 
@@ -1199,7 +1200,13 @@
             XLSX.writeFile(wb, `Clientes_${nombreArchivo}.xlsx`);
         }
 
-        window.onload = function() { document.getElementById('file-status').innerText = "Sube tus archivos Excel para empezar."; }
+        window.onload = function() {
+            document.getElementById('file-status').innerText = "Sube tus archivos Excel para empezar.";
+            try {
+                const guardados = JSON.parse(localStorage.getItem('asesoresSeleccionados') || '[]');
+                if (Array.isArray(guardados) && guardados.length) { asesoresSeleccionados = guardados; actualizarUIFiltros(); }
+            } catch(e) {}
+        };
     </script>
 </body>
 </html>
