@@ -107,6 +107,7 @@
             <button onclick="cambiarTab('tab-cruce')" id="btn-cruce" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm">
                 <i class="fas fa-check-double mr-2 text-emerald-500"></i> 7. Cruce de Acuerdos
             </button>
+            <button onclick="cambiarTab('tab-intel');procesarIH()" id="btn-intel" class="tab-btn px-4 py-4 text-gray-500 hover:text-indigo-600 transition text-sm"><i class="fas fa-brain mr-2 text-violet-500"></i> 8. Inteligencia por Hora</button>
         </div>
     </div>
 
@@ -157,13 +158,16 @@
                     <p class="text-xs font-bold text-gray-400 uppercase">Cierre por Tiempo (Global)</p><h3 class="text-2xl font-bold text-rose-600 mt-1" id="kpi-cierre">0</h3>
                 </div>
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                <div class="bg-white p-5 rounded-xl shadow-sm lg:col-span-2"><h2 class="text-sm font-bold text-gray-600 mb-4">Top 10 Bases Más Atacadas</h2><div class="relative h-64"><canvas id="chartBases"></canvas></div></div>
-                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Origen de Cierre (Nivel 1)</h2><div class="relative h-56 mt-4"><canvas id="chartNivel1"></canvas></div></div>
-            </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Top 5 Tipificaciones Detalladas</h2><div class="relative h-64"><canvas id="chartTipis"></canvas></div></div>
-                <div class="bg-white p-5 rounded-xl shadow-sm"><h2 class="text-sm font-bold text-gray-600 mb-4">Modalidad de Marcación</h2><div class="relative h-64"><canvas id="chartModalidad"></canvas></div></div>
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-8 border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800">Clientes para seguimiento</h2>
+                <p class="text-xs text-gray-500 mb-3">Volver a llamar, posibles, promesas y recordatorios. Un cliente está pendiente si su teléfono no tiene otra gestión posterior en la base cargada.</p>
+                <div class="flex flex-wrap gap-3 items-center mb-3">
+                    <select id="sg-tipo" onchange="renderSeguimiento()" class="border border-gray-300 rounded-lg px-3 py-2 text-sm"><option value="">Todos los tipos</option><option>Promesa</option><option>Posible</option><option>Volver a llamar</option><option>Recordatorio</option></select>
+                    <label class="text-sm text-gray-600"><input type="checkbox" id="sg-pend" checked onchange="renderSeguimiento()"> Solo pendientes</label>
+                    <button onclick="descargarSeguimiento()" class="bg-emerald-600 text-white text-sm font-bold rounded-lg px-4 py-2">Descargar Excel</button>
+                </div>
+                <div id="sg-resumen" class="flex flex-wrap gap-2 mb-3 text-xs"></div>
+                <div class="overflow-auto table-scroll max-h-[500px] border border-slate-200 rounded-lg"><table id="sg-tabla" class="min-w-full text-sm text-left"><tr><td class="p-4 text-center text-gray-500">Sube la Base Hoy para ver los clientes.</td></tr></table></div>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
                 <h2 class="text-lg font-bold text-gray-800 mb-6">Monitor de Tiempos por Asesor</h2>
@@ -440,6 +444,19 @@
         </div>
 
         <!-- PESTAÑA 7: CRUCE -->
+        <div id="tab-intel" class="hidden">
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><h2 class="text-lg font-bold text-gray-800 mb-3">Inteligencia por Hora</h2>
+<p id="ih-nota" class="text-xs text-gray-400 mt-1"></p></div>
+<div id="ih-body"><div id="ih-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"></div>
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><h3 class="font-bold text-gray-800 mb-2">Diagnóstico y recomendación estratégica</h3><ul id="ih-diag" class="space-y-2 text-sm"></ul></div>
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><div class="flex flex-wrap justify-between gap-2 mb-3"><h3 class="font-bold text-gray-800">Mapa de calor por asesor y hora</h3>
+<select id="ih-met" onchange="procesarIH()" class="border rounded-lg px-2 py-1 text-sm"><option value="efp">% Contacto efectivo</option><option value="cont">% Contactabilidad</option></select></div>
+<div class="overflow-auto table-scroll max-h-[420px]"><table id="ih-heat" class="min-w-full text-xs text-center"></table></div></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><h3 class="font-bold text-sm mb-2">Efectivo vs. no efectivo y % de contactabilidad</h3><div class="relative h-72"><canvas id="ih-c1"></canvas></div></div>
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><h3 class="font-bold text-sm mb-2">Tiempo hablado promedio vs. % contacto efectivo</h3><div class="relative h-72"><canvas id="ih-c2"></canvas></div></div></div>
+<div class="bg-white p-5 rounded-xl shadow-sm mb-6 border border-gray-100"><h3 class="font-bold text-gray-800 mb-2">Detalle por franja vs. equipo</h3><div class="overflow-auto table-scroll"><table id="ih-tab" class="min-w-full text-sm text-center"></table></div></div></div></div>
+
         <div id="tab-cruce" class="hidden">
             <div class="bg-emerald-50 border border-emerald-200 p-6 rounded-xl shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
                 <div><h3 class="text-emerald-800 font-bold text-lg"><i class="fas fa-check-double mr-2"></i> Subir Reporte de Acuerdos</h3></div>
@@ -580,6 +597,7 @@
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.getElementById(tabId).classList.replace('hidden', 'block');
             event.currentTarget.classList.add('active');
+            
         }
 
         const inputBuscador = document.getElementById('buscador-asesores'); const sugerenciasUI = document.getElementById('sugerencias-asesores');
@@ -865,8 +883,29 @@
             const ws = XLSX.utils.json_to_sheet(cruceExitoso); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Auditoria_Acuerdos"); XLSX.writeFile(wb, `Cruce_Acuerdos_Auditoria.xlsx`);
         }
 
+
+        // ============================================================
+        // REPORTE: RENDIMIENTO POR HORA (mejor / peor hora por asesor)
+        // ============================================================
+        function fechaISO(v) {
+            if(v === undefined || v === null || v === '') return '';
+            if(v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0');
+            let t = String(v).trim();
+            let m = t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+            if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+            m = t.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+            if(m) {
+                let a = parseInt(m[1],10), b = parseInt(m[2],10), y = m[3].length === 2 ? '20' + m[3] : m[3];
+                let d = a, mo = b;
+                if(b > 12 && a <= 12) { d = b; mo = a; } // formato M/D/Y inequívoco
+                return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            }
+            return '';
+        }
+
         function procesarHoras() {
             if(rawDataHoy.length === 0) return;
+            
             let dataParaHoras = asesoresSeleccionados.length > 0 ? rawDataHoy.filter(row => asesoresSeleccionados.includes(row['usuario'] ? String(row['usuario']).trim() : '')) : rawDataHoy;
             let horasAgenteMap = {}; let setHorasTotales = new Set(); let totalesGeneralesPorHora = {}; 
             dataParaHoras.forEach(row => {
@@ -905,17 +944,6 @@
         }
 
         function generarGraficos(basesMap, nivel1Map, tipisGlobalMap, modalidadMap, contEfectivos, contNoEfectivos, contNoContacto) {
-            let topBases = Object.entries(basesMap).sort((a,b) => b[1] - a[1]).slice(0, 10);
-            if(chartBasesInstance) chartBasesInstance.destroy(); chartBasesInstance = new Chart(document.getElementById('chartBases'), { type: 'bar', data: { labels: topBases.map(x => x[0]), datasets: [{ label: 'Gestiones', data: topBases.map(x => x[1]), backgroundColor: '#3b82f6', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
-
-            if(chartNivel1Instance) chartNivel1Instance.destroy(); chartNivel1Instance = new Chart(document.getElementById('chartNivel1'), { type: 'doughnut', data: { labels: ['Tipificación', 'Sistema'], datasets: [{ data: [nivel1Map['TIPIFICACION'], nivel1Map['SISTEMA']], backgroundColor: ['#8b5cf6', '#cbd5e1'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } } });
-
-            let topTipis = Object.entries(tipisGlobalMap).sort((a,b) => b[1] - a[1]).slice(0, 5); let cleanTipisLabels = topTipis.map(x => String(x[0]).replace('TIPIFICACION-', '').replace('CATEGORIA-', '').replace('SISTEMA-', ''));
-            if(chartTipisInstance) chartTipisInstance.destroy(); chartTipisInstance = new Chart(document.getElementById('chartTipis'), { type: 'bar', data: { labels: cleanTipisLabels, datasets: [{ label: 'Cantidad', data: topTipis.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
-
-            let modKeys = Object.keys(modalidadMap).map(k => k === 'predictivo' ? 'Predictivo' : (k === 'manual' ? 'Manual' : k)); let modVals = Object.values(modalidadMap);
-            if(chartModalidadInstance) chartModalidadInstance.destroy(); chartModalidadInstance = new Chart(document.getElementById('chartModalidad'), { type: 'pie', data: { labels: modKeys, datasets: [{ data: modVals, backgroundColor: ['#14b8a6', '#f43f5e', '#eab308'], borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
-
             if(chartEfectividadInstance) chartEfectividadInstance.destroy(); chartEfectividadInstance = new Chart(document.getElementById('chartEfectividad'), { type: 'doughnut', data: { labels: ['Efectivo', 'No Efectivo', 'No Contacto/Tercero'], datasets: [{ data: [contEfectivos, contNoEfectivos, contNoContacto], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 2, hoverOffset: 4 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'right' } } } });
             
             let datosFiltradosChartEspera = obtenerDatosFiltrados().sort((a,b) => b.gestiones - a.gestiones).slice(0,10);
@@ -1224,6 +1252,147 @@
                 if (Array.isArray(guardados) && guardados.length) { asesoresSeleccionados = guardados; actualizarUIFiltros(); }
             } catch(e) {}
         };
+    
+        // ===== Pestaña 8: Inteligencia por Hora =====
+        let ihCharts = [];
+        const ihAseDe = r => r['usuario'] ? String(r['usuario']).trim() : 'DESCONOCIDO';
+        const ihT = s => { s = Math.round(s); return s >= 3600 ? `${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m` : s >= 60 ? `${Math.floor(s/60)}m ${s%60}s` : `${s}s`; };
+        const ihP = v => v.toFixed(1) + '%';
+        const ihH = h => `${h}:00`;
+        function ihStats(rows) {
+            const d = { n: 0, ef: 0, noef: 0, talk: 0, conv: 0 };
+            rows.forEach(r => { d.n++; d.ef += r.c === 'efectivos'; d.noef += r.c === 'noEfectivos'; d.talk += r.t; d.conv += r.t > 0; });
+            d.efp = d.n ? d.ef / d.n * 100 : 0; d.cont = d.n ? (d.ef + d.noef) / d.n * 100 : 0; d.avg = d.conv ? d.talk / d.conv : 0;
+            return d;
+        }
+        function ihGrupo(rows, k) { const g = {}; rows.forEach(r => (g[r[k]] = g[r[k]] || []).push(r)); Object.keys(g).forEach(x => g[x] = ihStats(g[x])); return g; }
+        function procesarIH() {
+            const $ = id => document.getElementById(id);
+            const vacio = msg => { $('ih-nota').textContent = msg; $('ih-body').style.display = 'none'; };
+            if (!rawDataHoy.length) return vacio('Sube la Base Hoy para ver este reporte.');
+            const ase = asesoresSeleccionados.length > 0, min = 5, alm = true, met = $('ih-met').value;
+            const all = [];
+            rawDataHoy.forEach(r => {
+                if (extraerHoraExacta(r['hora inicio']) === '--:--:--') return;
+                const h = extraerHora(r['hora inicio']); if (alm && h === '13') return;
+                all.push({ h, a: ihAseDe(r), c: categoria(getTipiKey(r)), t: parseFloat(r['tiempo conversacion']) || 0 });
+            });
+            const equipo = all, sel = equipo.filter(r => !ase || asesoresSeleccionados.includes(r.a));
+            if (!sel.length) return vacio('No hay gestiones para mostrar. Revisa los asesores elegidos en el buscador superior.');
+            $('ih-body').style.display = '';
+            // Referencia: el asesor se compara con su equipo; el equipo, con toda la plataforma
+            const ref = ase ? equipo : all, R = ihGrupo(ref, 'h'), RT = ihStats(ref), S = ihGrupo(sel, 'h'), T = ihStats(sel);
+            const horas = Object.keys(S).sort((a,b) => a - b);
+            let val = horas.filter(h => S[h].n >= min); const poca = !val.length; if (poca) val = horas;
+            const pick = (fn, max) => val.reduce((b,h) => (max ? fn(S[h]) > fn(S[b]) : fn(S[h]) < fn(S[b])) || (fn(S[h]) === fn(S[b]) && S[h].n > S[b].n) ? h : b);
+            const oro = pick(d => d.efp, true), cri = pick(d => d.efp), pc = pick(d => d.cont), tmax = pick(d => d.talk, true), tmin = pick(d => d.talk);
+            const gap = S[oro].efp - S[cri].efp, hayDif = gap > 0;
+            const hayTalk = S[tmax].talk > S[tmin].talk;
+            const sinDif = val.length < 2 ? 'Solo hay una franja comparable' : S[oro].efp === 0 ? 'Ninguna franja tuvo contacto efectivo' : 'Las franjas tienen el mismo % efectivo';
+            $('ih-nota').textContent = `${sel.length.toLocaleString()} gestiones · ${ase ? asesoresSeleccionados.join(', ') : 'Todos los asesores'} · Almuerzo (13:00) excluido · Contactabilidad = (efectivos + no efectivos) / intentos · Máximos y mínimos usan horas con ${poca ? 'actividad (ninguna llega al mínimo)' : min + '+ gestiones'}.`;
+            const card = (color, t, v, sub) => `<div class="bg-white rounded-xl shadow-sm border border-gray-100 border-l-4 ${color} p-4"><p class="text-xs font-bold text-gray-500">${t}</p><p class="text-2xl font-black text-gray-800">${v}</p><p class="text-xs text-gray-500">${sub}</p></div>`;
+            const cardBase = card, nulo = (t, sub) => cardBase('border-slate-300', t, '—', sub);
+            $('ih-cards').innerHTML =
+                (hayDif ? card('border-emerald-500', 'Hora Dorada', ihH(oro), `${ihP(S[oro].efp)} efectivo (${S[oro].ef} de ${S[oro].n})`) : nulo('Hora Dorada', sinDif)) +
+                (hayDif ? card('border-rose-500', 'Hora Crítica', ihH(cri), `${ihP(S[cri].efp)} efectivo (${S[cri].ef} de ${S[cri].n})`) : nulo('Hora Crítica', sinDif)) +
+                card('border-amber-500', 'Peor Contactabilidad', ihH(pc), `${ihP(S[pc].cont)} (${S[pc].ef + S[pc].noef} contactos de ${S[pc].n} intentos)`) +
+                (hayTalk ? card('border-indigo-500', 'Pico de Tiempo Hablado', ihH(tmax), `${ihT(S[tmax].talk)} total · ${ihT(S[tmax].avg)} por llamada`) : nulo('Pico de Tiempo Hablado', 'Sin diferencia entre franjas')) +
+                (hayTalk ? card('border-slate-400', 'Caída de Tiempo Hablado', ihH(tmin), `${ihT(S[tmin].talk)} total · ${ihT(S[tmin].avg)} por llamada`) : nulo('Caída de Tiempo Hablado', 'Sin diferencia entre franjas')) +
+                (hayDif ? card('border-violet-500', 'Brecha de Rendimiento', gap.toFixed(1) + ' pp', val.length < 2 ? 'Solo hay una hora comparable' : gap < 10 ? 'Rendimiento estable' : gap < 20 ? 'Rendimiento variable' : 'Rendimiento inestable') : nulo('Brecha de Rendimiento', sinDif));
+
+            // Diagnóstico
+            const msg = [], lista = a => a.map(ihH).join(', ');
+            const largo = val.filter(h => S[h].avg >= T.avg * 1.1 && S[h].efp < T.efp - 3);
+            const corto = val.filter(h => S[h].avg <= T.avg * 0.9 && S[h].cont < T.cont - 3);
+            if (largo.length) msg.push(['amber', `<b>${lista(largo)}</b>: buen tiempo hablado, bajo contacto efectivo. Posible falla de cierre, manejo de objeciones o discurso largo sin efectividad.`]);
+            if (corto.length) msg.push(['rose', `<b>${lista(corto)}</b>: baja conexión o llamadas cortas; revisar estrategia de apertura o base asignada.`]);
+            if (ase) {
+                if (T.avg >= RT.avg && T.efp < RT.efp - 3) msg.push(['amber', `En todo el periodo habla igual o más que el equipo, con menos contacto efectivo (${ihP(T.efp)} vs ${ihP(RT.efp)}). Posible falla de cierre, manejo de objeciones o discurso largo sin efectividad.`]);
+                if (T.avg < RT.avg * 0.9 && T.cont < RT.cont - 3) msg.push(['rose', `En todo el periodo tiene llamadas más cortas y menor contactabilidad que el equipo. Baja conexión; revisar estrategia de apertura o base asignada.`]);
+                val.filter(h => R[h].cont - S[h].cont >= 10).forEach(h => msg.push(['rose', `Caída individual en <b>${ihH(h)}</b> (${ihP(S[h].cont)} vs ${ihP(R[h].cont)} del equipo): requiere seguimiento o escucha puntual.`]));
+            }
+            // Caída general: la hora baja 10 pp o más y al menos 7 de cada 10 asesores bajan respecto a su propio promedio
+            const E = ihGrupo(equipo, 'h'), ET = ihStats(equipo), porAse = {};
+            equipo.forEach(r => (porAse[r.a] = porAse[r.a] || []).push(r));
+            Object.keys(E).sort((a,b) => a - b).filter(h => E[h].n >= min && ET.cont - E[h].cont >= 10).forEach(h => {
+                const c = Object.values(porAse).map(rs => ({ x: ihStats(rs.filter(r => r.h === h)), t: ihStats(rs) })).filter(o => o.x.n >= 3);
+                if (c.length > 1 && c.filter(o => o.x.cont < o.t.cont).length / c.length >= 0.7)
+                    msg.push(['amber', `Valle de contactabilidad general en <b>${ihH(h)}</b> (${ihP(E[h].cont)} vs ${ihP(ET.cont)} promedio): recomendar tareas administrativas, refuerzo o reprogramación de campaña en esa franja.`]);
+            });
+            if (!msg.length) msg.push(['emerald', 'No se detectan patrones de alerta con estos filtros.']);
+            msg.unshift(!hayDif ? ['indigo', sinDif + ': no se puede señalar una mejor ni una peor hora con estos filtros.'] : ['indigo', `Concentrar la gestión de mayor valor a las <b>${ihH(oro)}</b> (${ihP(S[oro].efp)} efectivo)` + (cri !== oro ? ` y revisar lo que ocurre a las <b>${ihH(cri)}</b> (${ihP(S[cri].efp)}).` : '.')]);
+            $('ih-diag').innerHTML = msg.map(m => `<li class="bg-${m[0]}-50 border-l-4 border-${m[0]}-400 rounded px-3 py-2 text-gray-700">${m[1]}</li>`).join('');
+
+            // Mapa de calor
+            const cols = Object.keys(E).sort((a,b) => a - b);
+            const filas = Object.keys(porAse).filter(a => !ase || asesoresSeleccionados.includes(a)).sort().map(a => [a, ihGrupo(porAse[a], 'h')]);
+            const vs = filas.flatMap(f => Object.values(f[1]).filter(d => d.n >= min).map(d => d[met])), lo = Math.min(...vs), hi = Math.max(...vs);
+            const celda = d => !d ? '<td class="p-2 text-gray-300">–</td>' : `<td class="p-2 border border-white font-bold" title="${d.ef} efectivos, ${d.noef} no efectivos, ${d.n} gestiones" style="background:${d.n < min ? '#f1f5f9' : `hsl(${hi > lo ? Math.max(0, Math.min(1, (d[met]-lo)/(hi-lo)))*120 : 60},70%,85%)`}">${ihP(d[met])}</td>`;
+            const fila = (n, g) => `<tr><td class="p-2 text-left font-semibold whitespace-nowrap">${esc(n)}</td>${cols.map(h => celda(g[h])).join('')}</tr>`;
+            $('ih-heat').innerHTML = `<tr class="bg-slate-100"><th class="p-2 text-left">Asesor</th>${cols.map(h => `<th class="p-2">${ihH(h)}</th>`).join('')}</tr>` + fila('EQUIPO', E) + filas.map(f => fila(...f)).join('');
+
+            // Gráficos
+            ihCharts.forEach(c => c.destroy());
+            const L = horas.map(ihH), D = k => horas.map(h => +S[h][k].toFixed(1));
+            const bar = (label, k, color, extra) => ({ type: 'bar', label, data: D(k), backgroundColor: color, yAxisID: 'y', ...extra });
+            const line = (label, k) => ({ type: 'line', label, data: D(k), borderColor: '#4f46e5', backgroundColor: '#4f46e5', yAxisID: 'y1' });
+            const graf = (id, datasets, titulo, stacked) => new Chart($(id), { data: { labels: L, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.dataset.yAxisID === 'y1' ? ihP(c.parsed.y) : stacked ? c.parsed.y : ihT(c.parsed.y)}` } } },
+                scales: { x: { stacked }, y: { stacked, beginAtZero: true, title: { display: true, text: titulo } }, y1: { position: 'right', beginAtZero: true, suggestedMax: 100, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } } } } });
+            ihCharts = [
+                graf('ih-c1', [line('% Contactabilidad', 'cont'), bar('Efectivo', 'ef', '#6ee7b7', { stack: 'a' }), bar('No efectivo', 'noef', '#fcd34d', { stack: 'a' })], 'Contactos', true),
+                graf('ih-c2', [{ ...line('% Contacto efectivo', 'efp'), suggestedMax: 50 }, bar('Tiempo promedio', 'avg', '#c7d2fe')], 'Segundos por llamada', false)];
+
+            // Tabla detallada
+            const td = v => `<td class="p-2">${v}</td>`;
+            $('ih-tab').innerHTML = '<tr class="bg-slate-800 text-white text-xs">' + ['Franja horaria','Total gestiones','Contacto Efectivo','Contacto No Efectivo','% Contactabilidad','% Contactabilidad del Equipo','Diferencia (pp)','Tiempo hablado total','Tiempo hablado promedio','Estado'].map(t => `<th class="p-2">${t}</th>`).join('') + '</tr>' +
+                horas.map(h => {
+                    const d = S[h], e = R[h], dif = d.cont - e.cont, vsGen = d.cont - RT.cont, peor = Math.min(dif, vsGen);
+                    const [est, cls] = d.n < min ? ['Muestra baja', 'bg-slate-100 text-slate-500'] : peor <= -10 ? ['Crítico', 'bg-rose-100 text-rose-700'] : peor < -3 ? ['En observación', 'bg-amber-100 text-amber-700'] : ['Óptimo', 'bg-emerald-100 text-emerald-700'];
+                    return `<tr class="border-b">${[`<b>${ihH(h)}</b>`, d.n, d.ef, d.noef, ihP(d.cont), ihP(e.cont), (dif > 0 ? '+' : '') + dif.toFixed(1), ihT(d.talk), ihT(d.avg)].map(td).join('')}<td class="p-2 font-bold ${cls}">${est}</td></tr>`;
+                }).join('');
+        }
+        // Actualiza la pestaña si se carga una base mientras está abierta
+        const ihPrevio = actualizarUIFiltros;
+        actualizarUIFiltros = function() { ihPrevio(); renderSeguimiento(); if (!document.getElementById('tab-intel').classList.contains('hidden')) setTimeout(procesarIH, 0); };
+    
+        // ===== Pestaña 1: Clientes para seguimiento =====
+        let sgFilas = [];
+        function sgTipo(row) {
+            const t = getTipiKey(row), n2 = limpiarTipi(row['nivel_2']);
+            if (t.includes('RECORDATORIO') || n2.includes('RECORDATORIO')) return 'Recordatorio';
+            if (enLista(t, compromisosN)) return 'Promesa';
+            if (t.includes('POSIBILIDAD DE NEGOCIACION')) return 'Posible';
+            if (enLista(t, volverN) || enLista(n2, volverN)) return 'Volver a llamar';
+            return '';
+        }
+        function renderSeguimiento() {
+            const $ = id => document.getElementById(id);
+            if (!rawDataHoy.length) return;
+            const momento = r => fechaISO(r['fecha']) + ' ' + extraerHoraExacta(r['hora inicio']);
+            const clave = r => String(r['telefono'] || r['dato'] || r['dni'] || r['documento'] || '').trim();
+            const ultima = {}, marcado = {};
+            rawDataHoy.forEach(r => {
+                const k = clave(r); if (!k) return;
+                const m = momento(r); if (!ultima[k] || m > ultima[k]) ultima[k] = m;
+                const tipo = sgTipo(r); if (tipo && (!marcado[k] || m >= marcado[k].m)) marcado[k] = { r, m, tipo };
+            });
+            let filas = Object.entries(marcado).map(([k, x]) => ({ ...datosClienteFila(x.r), tipo: x.tipo, m: x.m, pend: ultima[k] <= x.m }));
+            if (asesoresSeleccionados.length) filas = filas.filter(f => asesoresSeleccionados.includes(f.asesor));
+            const tipo = $('sg-tipo').value;
+            if (tipo) filas = filas.filter(f => f.tipo === tipo);
+            const porAse = {}; filas.filter(f => f.pend).forEach(f => porAse[f.asesor] = (porAse[f.asesor] || 0) + 1);
+            $('sg-resumen').innerHTML = Object.entries(porAse).sort((a,b) => b[1] - a[1]).map(([a, n]) => `<span class="bg-rose-50 text-rose-700 border border-rose-200 rounded px-2 py-1">${esc(a)}: <b>${n}</b> pendientes</span>`).join('');
+            sgFilas = filas.filter(f => (!$('sg-pend').checked || f.pend)).sort((a,b) => b.pend - a.pend || a.m.localeCompare(b.m));
+            const th = ['Seguimiento','Asesor','Cliente','DNI','Teléfono','Tipificación','Fecha y hora','Estado'].map(t => `<th class="p-2 bg-slate-800 text-white text-xs sticky top-0">${t}</th>`).join('');
+            $('sg-tabla').innerHTML = `<tr>${th}</tr>` + (sgFilas.slice(0, 500).map(f => `<tr class="border-b">${[f.tipo, f.asesor, f.nombre || '-', f.dni || '-', f.telefono || '-', f.tipificacion, f.m].map(v => `<td class="p-2">${esc(v)}</td>`).join('')}<td class="p-2 font-bold ${f.pend ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${f.pend ? 'Pendiente' : 'Gestionado'}</td></tr>`).join('') || '<tr><td colspan="8" class="p-4 text-center text-gray-500">No hay clientes con estos filtros.</td></tr>')
+                + (sgFilas.length > 500 ? `<tr><td colspan="8" class="p-2 text-center text-gray-500">Se muestran 500 de ${sgFilas.length}. Descarga el Excel para ver todos.</td></tr>` : '');
+        }
+        function descargarSeguimiento() {
+            if (!sgFilas.length) return alert('No hay clientes para descargar.');
+            const hoja = XLSX.utils.json_to_sheet(sgFilas.map(f => ({ Seguimiento: f.tipo, Asesor: f.asesor, Cliente: f.nombre, DNI: f.dni, Telefono: f.telefono, Tipificacion: f.tipificacion, 'Fecha y hora': f.m, Estado: f.pend ? 'Pendiente' : 'Gestionado' })));
+            const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Seguimiento'); XLSX.writeFile(libro, 'clientes_seguimiento.xlsx');
+        }
     </script>
 </body>
 </html>
