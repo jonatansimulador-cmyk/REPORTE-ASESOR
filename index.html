@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inteligencia Operativa Pro - JONATAN SANTIAGO</title>
+    <title>Inteligencia Operativa Pro - Geincos</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -413,7 +413,7 @@
                 </div>
                 <div class="bg-cyan-50 border border-cyan-200 p-5 rounded-xl shadow-sm flex flex-col justify-center text-center">
                     <h2 class="text-lg font-bold text-cyan-800 mb-2"><i class="fas fa-info-circle mr-2"></i> ¿Cómo se calcula?</h2>
-                    <p class="text-xs text-cyan-700 mb-4">El tiempo de espera es el intervalo entre que se corta una llamada y el instante en que ingresa la siguiente.</p>
+                    <p class="text-xs text-cyan-700 mb-4">El tiempo de espera es el intervalo entre que termina una llamada (timbrado + conversación + ACW) y el instante en que ingresa la siguiente. Los huecos mayores a 15 min se consideran descanso y no se cuentan, y la hora de almuerzo (1pm a 2pm) se descuenta para todos. Ocupación = (timbrado + conversación + ACW) / (ese tiempo + espera).</p>
                 </div>
             </div>
             <div class="bg-white p-5 rounded-xl shadow-sm mb-10 border border-gray-100">
@@ -424,7 +424,10 @@
                             <tr class="bg-slate-100 text-slate-600 text-[11px] uppercase tracking-wider">
                                 <th class="py-4 px-4 font-bold sortable min-w-[250px] bg-slate-100 border-b border-slate-200 sticky-col" onclick="ordenarGlobal('nombre', 'tabla-espera-agentes')">Asesor</th>
                                 <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('gestiones', 'tabla-espera-agentes')">Gestiones</th>
-                                <th class="py-4 px-4 font-bold text-center sortable text-emerald-600 bg-emerald-50 border-b border-emerald-100" onclick="ordenarGlobal('tiempoConversacionTotal', 'tabla-espera-agentes')">Total Hablado</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('timbradoTotal', 'tabla-espera-agentes')">Timbrado</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-emerald-600 bg-emerald-50 border-b border-emerald-100" onclick="ordenarGlobal('tiempoConversacionTotal', 'tabla-espera-agentes')">T. Conversación</th>
+                                <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('acwTotal', 'tabla-espera-agentes')">ACW</th>
+                                <th class="py-4 px-4 font-bold text-center sortable text-amber-600 bg-amber-50 border-b border-amber-100" onclick="ordenarGlobal('noHabladoTotal', 'tabla-espera-agentes')">T. No Hablado</th>
                                 <th class="py-4 px-4 font-bold text-center sortable text-rose-600 bg-rose-50 border-b border-rose-100" onclick="ordenarGlobal('tiempoEsperaTotal', 'tabla-espera-agentes')">Total Espera</th>
                                 <th class="py-4 px-4 font-bold text-center sortable bg-slate-100 border-b border-slate-200" onclick="ordenarGlobal('promedioEspera', 'tabla-espera-agentes')">Prom. Espera/Llamada</th>
                                 <th class="py-4 px-4 font-bold text-center sortable text-indigo-700 bg-indigo-50 border-b border-indigo-100" onclick="ordenarGlobal('ocupacion', 'tabla-espera-agentes')">Ocupación %</th>
@@ -700,6 +703,7 @@
                 let tmo = parseFloat(row['tiempo conversacion']) || 0;
                 let acw = parseFloat(row['acw']) || 0;
                 let cola = parseFloat(row['tiempo cola']) || 0;
+                let timbrado = parseFloat(row['timbrado']) || 0;
 
                 sumTmo += tmo; sumAcw += acw;
                 if(isCierreTiempo) cierresTiempoGlobal++; if(isCierreSistema) contCierreSistema++;
@@ -715,7 +719,7 @@
 
                 let ag = agentesMap[usuario];
                 ag.gestiones++; ag.sumTmo += tmo; ag.sumAcw += acw; ag.sumCola += cola; if(isCierreTiempo) ag.cierresPorTiempoIndividual++;
-                ag.llamadas.push({ startSec: horaASegundos(horaExacta), duration: tmo });
+                ag.llamadas.push({ startSec: horaASegundos(horaExacta), timbrado: timbrado, duration: tmo, acw: acw });
 
                 if(cat === 'efectivos') { contEfectivos++; ag.efectivos++; ag.desgloseEfectivos[tipiCompleta] = (ag.desgloseEfectivos[tipiCompleta] || 0) + 1; }
                 else if(cat === 'noEfectivos') { contNoEfectivos++; ag.noEfectivos++; ag.desgloseNoEfectivos[tipiCompleta] = (ag.desgloseNoEfectivos[tipiCompleta] || 0) + 1; }
@@ -739,13 +743,26 @@
 
             datosHoyGlobal = Object.values(agentesMap).map(a => {
                 let tasaConversion = a.gestiones > 0 ? ((a.compromisos + a.yaPagos) / a.gestiones) * 100 : 0;
-                a.llamadas.sort((x,y) => x.startSec - y.startSec); let waitTotal = 0; let validGaps = 0;
-                for(let i=0; i < a.llamadas.length - 1; i++) {
-                    let gap = a.llamadas[i+1].startSec - (a.llamadas[i].startSec + a.llamadas[i].duration);
-                    if(gap > 0 && gap < 28800) { waitTotal += gap; validGaps++; }
+                a.llamadas.sort((x,y) => x.startSec - y.startSec); let waitTotal = 0; let validGaps = 0; let ocupadoTotal = 0; let timbradoTotal = 0;
+                // Una llamada ocupa al asesor: timbrado + conversación + ACW (todo en segundos).
+                // Espera = hueco entre ese fin real y el inicio de la siguiente llamada.
+                // Huecos mayores a UMBRAL_DESCANSO_SEG se consideran descanso/refrigerio/reunión y no cuentan como espera.
+                const UMBRAL_DESCANSO_SEG = 900; // 15 min
+                const ALMUERZO_INI_SEG = 13*3600, ALMUERZO_FIN_SEG = 14*3600; // 1pm a 2pm
+                for(let i=0; i < a.llamadas.length; i++) {
+                    let c = a.llamadas[i]; let ocupada = (c.timbrado || 0) + c.duration + (c.acw || 0);
+                    ocupadoTotal += ocupada; timbradoTotal += (c.timbrado || 0);
+                    if(i < a.llamadas.length - 1) {
+                        let finSec = c.startSec + ocupada; let sigSec = a.llamadas[i+1].startSec;
+                        let gap = sigSec - finSec;
+                        // Almuerzo (13:00 a 14:00) es descanso para todos: se descuenta lo que se cruce con ese horario.
+                        let cruceAlmuerzo = Math.max(0, Math.min(sigSec, ALMUERZO_FIN_SEG) - Math.max(finSec, ALMUERZO_INI_SEG));
+                        gap -= cruceAlmuerzo;
+                        if(gap > 0 && gap <= UMBRAL_DESCANSO_SEG) { waitTotal += gap; validGaps++; }
+                    }
                 }
-                let ocupacion = (a.sumTmo + waitTotal) > 0 ? (a.sumTmo / (a.sumTmo + waitTotal)) * 100 : 0;
-                return { ...a, tmo: a.sumTmo / a.gestiones, acw: a.sumAcw / a.gestiones, cola: a.sumCola / a.gestiones, conversion: parseFloat(tasaConversion.toFixed(2)), tiempoConversacionTotal: a.sumTmo, tiempoEsperaTotal: waitTotal, promedioEspera: validGaps > 0 ? (waitTotal / validGaps) : 0, ocupacion: parseFloat(ocupacion.toFixed(1)) };
+                let ocupacion = (ocupadoTotal + waitTotal) > 0 ? (ocupadoTotal / (ocupadoTotal + waitTotal)) * 100 : 0;
+                return { ...a, timbradoTotal: timbradoTotal, acwTotal: a.sumAcw, noHabladoTotal: waitTotal, tmo: a.sumTmo / a.gestiones, acw: a.sumAcw / a.gestiones, cola: a.sumCola / a.gestiones, conversion: parseFloat(tasaConversion.toFixed(2)), tiempoConversacionTotal: a.sumTmo, tiempoEsperaTotal: waitTotal, promedioEspera: validGaps > 0 ? (waitTotal / validGaps) : 0, ocupacion: parseFloat(ocupacion.toFixed(1)) };
             });
 
             let topAgent = null; let maxScore = -1;
@@ -980,10 +997,10 @@
 
         function renderTablaEspera() {
             const tbody = document.getElementById('tabla-espera-agentes'); tbody.innerHTML = ''; let datos = obtenerDatosFiltrados();
-            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
+            if(datos.length === 0) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-gray-500">Sin datos</td></tr>`; return; }
             datos.forEach(ag => {
                 let ocupacionStyle = ag.ocupacion >= 50 ? 'text-emerald-600' : 'text-rose-600';
-                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold text-gray-700">${ag.gestiones}</td><td class="py-3 px-4 text-center font-bold text-emerald-600 bg-emerald-50/20">${segundosAHoras(ag.tiempoConversacionTotal)}</td><td class="py-3 px-4 text-center font-bold text-rose-600 bg-rose-50/20">${segundosAHoras(ag.tiempoEsperaTotal)}</td><td class="py-3 px-4 text-center font-semibold text-gray-600">${segundosAHoras(ag.promedioEspera)}</td><td class="py-3 px-4 text-center font-black ${ocupacionStyle} bg-indigo-50/20">${ag.ocupacion.toFixed(1)}%</td></tr>`;
+                tbody.innerHTML += `<tr class="hover:bg-slate-50 border-b border-gray-100"><td class="py-3 px-4 font-medium text-gray-900 text-sm whitespace-normal min-w-[250px] sticky-col"><b>${ag.nombre}</b></td><td class="py-3 px-4 text-center font-bold text-gray-700">${ag.gestiones}</td><td class="py-3 px-4 text-center text-gray-600">${segundosAHoras(ag.timbradoTotal)}</td><td class="py-3 px-4 text-center font-bold text-emerald-600 bg-emerald-50/20">${segundosAHoras(ag.tiempoConversacionTotal)}</td><td class="py-3 px-4 text-center text-gray-600">${segundosAHoras(ag.acwTotal)}</td><td class="py-3 px-4 text-center font-bold text-amber-600 bg-amber-50/20">${segundosAHoras(ag.noHabladoTotal)}</td><td class="py-3 px-4 text-center font-bold text-rose-600 bg-rose-50/20">${segundosAHoras(ag.tiempoEsperaTotal)}</td><td class="py-3 px-4 text-center font-semibold text-gray-600">${segundosAHoras(ag.promedioEspera)}</td><td class="py-3 px-4 text-center font-black ${ocupacionStyle} bg-indigo-50/20">${ag.ocupacion.toFixed(1)}%</td></tr>`;
             });
         }
 
